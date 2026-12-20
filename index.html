@@ -1,32 +1,187 @@
-﻿<!doctype html>
-<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Salva Barragán · Web personal</title>
-<meta name="description" content="Soy Salva Barragán. Bienvenido a mi espacio personal en internet.">
+<meta name="description" content="La web personal de Salva Barragán. Explora mi identidad visual y juega con un generador de ondas interactivo.">
+<meta name="theme-color" content="#040917">
 <link rel="icon" href="logo.png">
 <style>
-*{box-sizing:border-box}body{margin:auto;width:min(88%,1460px);background:#050d23;color:#f5f8ff;font:16px system-ui;min-height:100svh;display:flex;flex-direction:column}
-header,footer,nav,a,button{display:flex;align-items:center;gap:24px}header,footer{justify-content:space-between;padding:26px 0;border-bottom:1px solid #ffffff24}
-a,button{color:inherit;text-decoration:none;font:inherit;cursor:pointer}nav,footer{font-size:14px;color:#b5c3de}a:hover{color:#55baff}
-.brand{font-weight:650;gap:10px}.brand img{width:53px;margin:-8px;mix-blend-mode:screen;clip-path:inset(26% 10%)}
-main{flex:1;display:grid;grid-template-columns:52% 48%;align-items:center;padding:7vh 0}
-small{font:600 13px monospace;letter-spacing:.16em;color:#69bdff}
-h1{font-size:min(9vw,150px);letter-spacing:-.08em;line-height:.96;margin:24px 0 30px}
-span{color:#238dff}p{color:#b4c3df;font-size:clamp(17px,1.45vw,22px);line-height:1.55;max-width:36ch}
-button{border:0;background:#1966ed;border-radius:32px;padding:15px 24px;font-weight:600;margin-top:30px}button:hover{background:#1451bd}
-figure{margin:auto;position:relative;width:100%;aspect-ratio:1;display:grid;place-items:center;background:radial-gradient(circle,#11348088,transparent 71%)}
-figure img{width:100%;mix-blend-mode:screen;mask-image:radial-gradient(ellipse,#000 61%,transparent 71%)}
-figure:before,figure:after{content:"";position:absolute;inset:5%;border:1px solid #4487fb45;border-radius:50%;background:radial-gradient(circle at 50% 0%,#6fdcff 3px,transparent 5px);transform:rotate(36deg)}
-figure:after{inset:16% -2%;transform:rotate(-26deg);border-color:#4487fb66}
-footer{border:0;border-top:1px solid #ffffff24}
-dialog{background:#0b1936;color:white;border:1px solid #335483;border-radius:24px;padding:32px;max-width:min(90%,490px)}dialog::backdrop{background:#02081bcc}h2{font-size:36px;letter-spacing:-.05em}
-@media(max-width:740px){main{grid-template-columns:1fr;padding:40px 0 10px}figure{width:min(90%,370px)}h1{font-size:17vw}footer,nav{font-size:12px;gap:12px}.brand{font-size:14px}header{gap:8px}nav a{display:none}}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--blue:#489aff;--line:#ffffff20;--muted:#a9b7d1}
+html{scroll-behavior:smooth}
+body{margin:0;background:#040917;color:#f7faff;font:16px/1.55 'Segoe UI',system-ui,sans-serif}
+a,button{font:inherit;color:inherit;text-decoration:none;cursor:pointer;background:none;border:0;padding:0}
+a,button,nav,header,footer,.row{display:flex;align-items:center;gap:12px}
+a,button{transition:.22s}
+a:hover,button:hover{color:#69bcff}
+:focus-visible{outline:3px solid #83cbff;outline-offset:5px}
+.wrap{width:min(86%,1280px);margin:auto}
+header,footer,.row{justify-content:space-between}
+header{height:92px;border-bottom:1px solid var(--line);position:relative;z-index:2}
+.brand{font-weight:680;letter-spacing:-.04em;font-size:19px}
+.brand img{width:63px;margin:-8px;clip-path:inset(27% 10%);mix-blend-mode:screen}
+nav{gap:clamp(20px,3vw,52px);font-size:15px;color:#c4cfe4}
+nav a:first-child{color:white;position:relative}
+nav a:first-child:after{content:'';position:absolute;bottom:-10px;height:2px;background:#308cff;width:18px;left:calc(50% - 9px)}
+.outline,.primary{border-radius:40px;padding:12px 23px;font-size:15px;font-weight:600;justify-content:center}
+.outline{border:1px solid #728cb356}
+.outline:hover{border-color:var(--blue)}
+.primary{background:#176aff;padding:16px 27px;box-shadow:0 6px 38px #005dff38}
+.primary:hover{color:white;background:#267eff;transform:translateY(-3px)}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#inicio{position:relative;isolation:isolate;overflow:hidden;min-height:100svh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 77% 48%,#082762 0%,#061431 26%,transparent 60%),linear-gradient(120deg,#040814,#050d21)}
+canvas{display:block;width:100%;height:100%}
+#sky{position:absolute;inset:0;z-index:-1}
+.hero{display:grid;grid-template-columns:54% 46%;align-items:center;padding:65px 0 96px;flex:1}
+small,.tiny{font:600 12px/1.5 Consolas,monospace;letter-spacing:.16em;text-transform:uppercase;color:#7ebaff;display:flex;align-items:center;gap:13px}
+small:before{content:'';width:35px;height:2px;background:#328fff}
+h1,h2,h3,p{margin:0}
+h1{font:700 clamp(80px,8.85vw,138px)/.93 Arial,sans-serif;letter-spacing:-.077em;margin:24px 0 28px -.055em}
+h1 span{background:linear-gradient(110deg,#83ceff,#318fff 46%,#275eff);color:transparent;background-clip:text}
+p{color:var(--muted);font-size:clamp(17px,1.35vw,21px);line-height:1.62;max-width:42ch}
+.actions{display:flex;gap:30px;align-items:center;margin-top:35px;font-size:15px;font-weight:600}
+.orb{position:relative;aspect-ratio:1;display:grid;place-items:center;pointer-events:none}
+.orb img{width:84%;mix-blend-mode:screen;mask-image:radial-gradient(ellipse,#000 58%,transparent 71%);filter:drop-shadow(0 10px 24px #0055ff55);transform:translate(var(--x,0),var(--y,0));transition:transform .6s ease-out}
+.ring{position:absolute;inset:5%;border:1px solid #408dff45;border-radius:100%;transform:rotate(-30deg);animation:orbit 50s linear infinite}
+.ring:nth-child(2){inset:13% -4%;transform:rotate(32deg);animation-direction:reverse;animation-duration:75s}
+.ring:nth-child(3){inset:0;border-style:dashed;border-color:#509aff29;animation-duration:145s}
+.ring:after{content:'';position:absolute;top:50%;left:-4px;width:7px;height:7px;border-radius:100%;background:#c9eeff;box-shadow:0 0 6px 2px #399cff,0 0 22px 4px #0066ff}
+.ring:nth-child(2):after{left:100%}
+@keyframes orbit{to{rotate:1turn}}
+.base{padding:0 0 30px;font-size:14px;color:#c8d6ed}
+.round{border-radius:100%;border:1px solid #ffffff42;display:grid;place-items:center;width:42px;height:42px;background:#07143388}
+#pause{font-size:13px}
+.block{padding:clamp(64px,9vw,140px) 0;border-top:1px solid var(--line)}
+.about{display:grid;grid-template-columns:1fr 1fr;gap:5vw;align-items:center}
+h2{font:700 clamp(43px,5.2vw,86px)/1.07 Arial,sans-serif;letter-spacing:-.065em;margin-top:20px}
+em{color:var(--blue);font-style:normal}
+.about p+p{margin-top:20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:48px}
+article{min-width:0}
+.art{aspect-ratio:1.64;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at center,#0d2f67,#06112a);border:1px solid var(--line);position:relative}
+.art img{position:absolute;width:72%;inset:50% auto auto 50%;transform:translate(-50%,-50%);mix-blend-mode:screen;mask-image:radial-gradient(ellipse,#000 60%,transparent 71%)}
+.logoart:before{content:'';position:absolute;inset:0;background:linear-gradient(#5b9aff1a 1px,transparent 1px),linear-gradient(90deg,#5b9aff1a 1px,transparent 1px);background-size:8% 13%;background-position:center}
+h3{font-size:clamp(23px,2.1vw,34px);letter-spacing:-.045em;margin-top:20px}
+article p{font-size:17px;margin:6px 0 19px}
+article button,details summary{color:#67adff;cursor:pointer;font-weight:600}
+details p{padding:14px 0}
+footer{padding:32px 0;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+dialog{background:#09152c;color:white;border:1px solid #ffffff30;border-radius:24px;padding:24px;width:min(94%,760px)}
+dialog::backdrop{background:#010512ce;backdrop-filter:blur(8px)}
+dialog h3{margin:0}
+dialog canvas{height:min(32vh,320px);background:#030b1c;border-radius:14px;margin:20px 0}
+label{display:grid;grid-template-columns:110px 1fr;align-items:center;margin:15px 0}
+input{width:100%;accent-color:#338aff}
+body.paused .ring{animation-play-state:paused}
+@media(max-width:780px){
+.wrap{width:89%}header{height:75px}.brand{font-size:16px}.brand img{width:51px}nav{gap:17px;font-size:14px}nav a:first-child,header>.outline{display:none}
+.hero,.about,.grid{grid-template-columns:1fr}.hero{padding:52px 0 0}.orb{width:min(76vw,360px);margin:18px auto 24px}
+h1{font-size:clamp(66px,17vw,108px);margin:16px 0 20px}.actions{gap:20px;margin-top:24px;font-size:14px}.primary{padding:14px 20px;font-size:14px}
+.base{padding-bottom:20px}.base>a{font-size:13px}.grid{gap:44px}.about{gap:27px}.tiny{font-size:10px}footer{font-size:13px}dialog{padding:18px}
+}
+@media(max-width:390px){.brand{font-size:0;gap:0}.actions{gap:14px}.actions svg{width:15px}.primary{padding:13px 15px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 </style>
-<header><a class="brand" href="./"><img src="logo.png" alt="">Salva Barragán</a><nav><a href="./">Inicio</a><a href="#sobre-mi" onclick="document.querySelector('dialog').showModal();return false">Sobre mí ↗</a></nav></header>
-<main><section><small>HOLA, SOY</small><h1>Salva<br>Barragán<span>.</span></h1>
-<p>Bienvenido a mi rincón de internet. Aquí iré compartiendo mis ideas y proyectos.</p>
-<button onclick="document.querySelector('dialog').showModal()">Conóceme <b>↗</b></button></section>
-<figure><img src="logo.png" alt="Monograma azul con las iniciales SB"></figure></main>
-<footer>© Salva Barragán <a href="https://salvabarragan.com/">salvabarragan.com ↗</a></footer>
-<dialog aria-labelledby="titulo"><small>SOBRE MÍ</small><h2 id="titulo">De Salva Barragán a SB<span>.</span></h2>
-<p>Quería tener un sitio propio en internet y empecé con dos cosas muy mías. Mi nombre le da dirección a esta página y mis iniciales le dan forma al logo.</p><p>Si te fijas en el centro, el último trazo de la S dibuja también el borde de la B.</p>
-<form method="dialog"><button>Volver a la portada ←</button></form></dialog></html>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="diagonal" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+</defs></svg>
+<main>
+<div id="inicio">
+<canvas id="sky" aria-hidden="true"></canvas>
+<header class="wrap">
+<a class="brand" href="#inicio" aria-label="Salva Barragán, inicio"><img src="logo.png" alt="">Salva Barragán</a>
+<nav aria-label="Principal"><a href="#inicio">Inicio</a><a href="#sobre-mi">Sobre mí</a><a href="#proyectos">Proyectos</a></nav>
+<a class="outline" href="https://github.com/salvabarragan/salvabarragan.com" target="_blank" rel="noopener">Ver código <svg><use href="#diagonal"/></svg></a>
+</header>
+<div class="hero wrap">
+<div><small>Hola, soy</small>
+<h1>Salva<br><span>Barragán</span>.</h1>
+<p>Este es mi espacio para compartir lo que voy creando, desde mi propia marca hasta pequeños experimentos en la web.</p>
+<div class="actions"><a class="primary" href="#proyectos">Ver proyectos <svg><use href="#arrow"/></svg></a><a href="#sobre-mi">Sobre mí <svg style="transform:rotate(90deg)"><use href="#arrow"/></svg></a></div>
+</div>
+<div class="orb"><i class="ring"></i><i class="ring"></i><i class="ring"></i><img src="logo.png" alt="Mis iniciales S y B entrelazadas en azul"></div>
+</div>
+<div class="base wrap row"><a href="#sobre-mi"><span class="round"><svg style="transform:rotate(90deg)"><use href="#arrow"/></svg></span> Sigue explorando</a><button id="pause"><span class="round">Ⅱ</span><span>Pausar animación</span></button></div>
+</div>
+<section class="block wrap about" id="sobre-mi">
+<div><small>01 &nbsp; / &nbsp; Sobre mí</small><h2>Un sitio con<br>mi nombre<em>.</em></h2></div>
+<div><p>Soy Salva Barragán. Quería tener un lugar en internet que pudiera cambiar a mi ritmo, empezando por dos cosas muy mías, mi nombre y mis iniciales.</p>
+<p>El azul de mi logo fue el punto de partida. En esta página puedes ver cómo queda en movimiento y probar tus propias combinaciones de ondas y color.</p></div>
+</section>
+<section class="block wrap" id="proyectos">
+<small>02 &nbsp; / &nbsp; Proyectos</small><h2>Lo que estoy creando<em>.</em></h2>
+<div class="grid">
+<article><div class="art"><canvas id="preview" aria-label="Ondas de luz azul"></canvas></div>
+<h3>Ondas de luz</h3><p>Un experimento interactivo para dibujar con curvas. Cambia la altura, la frecuencia y el color.</p>
+<button id="open">Probar el generador <svg><use href="#diagonal"/></svg></button></article>
+<article><div class="art logoart"><img src="logo.png" alt="Logotipo SB"></div>
+<h3>Identidad SB</h3><p>Dos iniciales en un solo símbolo. La forma que da identidad a esta web.</p>
+<details><summary>Descubrir el diseño</summary><p>Fíjate en el hueco central. La curva de la S marca el borde interior de la B. El degradado pasa de azul claro a azul intenso justo donde se cruzan los dos trazos.</p><a href="logo.png" target="_blank" rel="noopener">Abrir el logo original ↗</a></details></article>
+</div></section>
+</main>
+<footer class="wrap"><span>© 2026 Salva Barragán</span><a href="#inicio">Volver arriba ↑</a></footer>
+<dialog aria-labelledby="title"><div class="row"><h3 id="title">Ondas de luz</h3><form method="dialog"><button class="round" aria-label="Cerrar">✕</button></form></div>
+<canvas id="lab" aria-label="Tu dibujo de ondas"></canvas>
+<label>Altura<input type="range" min="5" max="40" value="28" id="amp"></label>
+<label>Frecuencia<input type="range" min="1" max="10" value="3" id="freq"></label>
+<label>Color<input type="range" min="0" max="360" value="214" id="hue"></label>
+<div class="row"><button id="reset">Restablecer</button><a class="primary" id="save" download="ondas-sb.png">Guardar PNG ↓</a></div></dialog>
+<script>
+const $=s=>document.querySelector(s),sky=$('#sky'),pause=$('#pause'),dialog=$('dialog'),orb=$('.orb');
+let stopped=matchMedia('(prefers-reduced-motion:reduce)').matches,time=0,last=0,frame;
+function size(c){
+ const d=Math.min(devicePixelRatio,2),w=c.clientWidth,h=c.clientHeight;
+ c.width=w*d;c.height=h*d;
+ const ctx=c.getContext('2d');ctx.scale(d,d);return [ctx,w,h]
+}
+let view,stars;
+function draw(){
+ const [ctx,w,h]=view;
+ ctx.clearRect(0,0,w,h);
+ for(const [x,y,a] of stars){ctx.fillStyle='rgba(137,197,255,'+a+')';ctx.fillRect(x*w,y*h,a*2,a*2)}
+ const grad=ctx.createLinearGradient(0,0,w,0);
+ grad.addColorStop(0,'#1c57fb33');grad.addColorStop(.52,'#226cff77');grad.addColorStop(.78,'#42baffbb');grad.addColorStop(1,'#224eff88');
+ ctx.strokeStyle=grad;ctx.lineWidth=.85;
+ for(let j=0;j<52;j++){
+ const t=j/51;ctx.beginPath();
+ for(let x=0;x<=w+6;x+=6){
+ const u=x/w,y=h*(.92-.22*Math.pow(u,3)+.052*Math.sin(8*u+time+t*2)+.09*(t-.5)*Math.cos(6*u+time)+.038*Math.sin(u*13+t*2-time));
+ ctx.lineTo(x,y)}
+ ctx.stroke()}
+}
+function wave(c){
+ const [ctx,w,h]=size(c),a=+$('#amp').value/100,f=+$('#freq').value,col=+$('#hue').value;
+ ctx.fillStyle='#030b1c';ctx.fillRect(0,0,w,h);ctx.lineWidth=1.25;
+ for(let j=0;j<75;j++){
+ let t=j/75;ctx.strokeStyle='hsla('+(col+35*t-15)+',100%,'+(52+21*t)+'%,.65)';ctx.beginPath();
+ for(let x=0;x<=w;x+=2){
+ let u=x/w;ctx.lineTo(x,h*(.5+a*(.72*Math.sin(u*f*3.14+3*t)+.42*Math.cos(8*u-2*t)+.6*(t-.5))))}
+ ctx.stroke()}
+}
+function resize(){
+ view=size(sky);let seed=17;const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+ stars=Array.from({length:210},()=>[rand(),rand(),rand()*.65]);draw();wave($('#preview'));if(dialog.open)wave($('#lab'))
+}
+function run(now){
+ if(stopped)return;
+ if(now-last>40){time+=.012;last=now;if(scrollY<view[2]&&!dialog.open)draw()}
+ frame=requestAnimationFrame(run)
+}
+function toggle(){
+ document.body.classList.toggle('paused',stopped);
+ pause.firstElementChild.textContent=stopped?'▷':'Ⅱ';pause.lastElementChild.textContent=stopped?'Activar animación':'Pausar animación';
+ cancelAnimationFrame(frame);if(!stopped)frame=requestAnimationFrame(run)
+}
+pause.onclick=()=>{stopped=!stopped;toggle()};
+$('#inicio').onpointermove=e=>{if(stopped||e.pointerType!='mouse')return;orb.style.setProperty('--x',(e.clientX/innerWidth-.5)*22+'px');orb.style.setProperty('--y',(e.clientY/innerHeight-.5)*22+'px')};
+$('#open').onclick=()=>{dialog.showModal();wave($('#lab'))};
+dialog.oninput=()=>wave($('#lab'));
+$('#reset').onclick=()=>{dialog.querySelectorAll('input').forEach(i=>i.value=i.defaultValue);wave($('#lab'))};
+$('#save').onclick=e=>e.currentTarget.href=$('#lab').toDataURL();
+window.addEventListener('resize',resize);resize();toggle();
+</script></body></html>
