@@ -1,0 +1,32 @@
+﻿<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Salva Barragán · Web personal</title>
+<meta name="description" content="Soy Salva Barragán. Bienvenido a mi espacio personal en internet.">
+<link rel="icon" href="logo.png">
+<style>
+*{box-sizing:border-box}body{margin:auto;width:min(88%,1460px);background:#050d23;color:#f5f8ff;font:16px system-ui;min-height:100svh;display:flex;flex-direction:column}
+header,footer,nav,a,button{display:flex;align-items:center;gap:24px}header,footer{justify-content:space-between;padding:26px 0;border-bottom:1px solid #ffffff24}
+a,button{color:inherit;text-decoration:none;font:inherit;cursor:pointer}nav,footer{font-size:14px;color:#b5c3de}a:hover{color:#55baff}
+.brand{font-weight:650;gap:10px}.brand img{width:53px;margin:-8px;mix-blend-mode:screen;clip-path:inset(26% 10%)}
+main{flex:1;display:grid;grid-template-columns:52% 48%;align-items:center;padding:7vh 0}
+small{font:600 13px monospace;letter-spacing:.16em;color:#69bdff}
+h1{font-size:min(9vw,150px);letter-spacing:-.08em;line-height:.96;margin:24px 0 30px}
+span{color:#238dff}p{color:#b4c3df;font-size:clamp(17px,1.45vw,22px);line-height:1.55;max-width:36ch}
+button{border:0;background:#1966ed;border-radius:32px;padding:15px 24px;font-weight:600;margin-top:30px}button:hover{background:#1451bd}
+figure{margin:auto;position:relative;width:100%;aspect-ratio:1;display:grid;place-items:center;background:radial-gradient(circle,#11348088,transparent 71%)}
+figure img{width:100%;mix-blend-mode:screen;mask-image:radial-gradient(ellipse,#000 61%,transparent 71%)}
+figure:before,figure:after{content:"";position:absolute;inset:5%;border:1px solid #4487fb45;border-radius:50%;background:radial-gradient(circle at 50% 0%,#6fdcff 3px,transparent 5px);transform:rotate(36deg)}
+figure:after{inset:16% -2%;transform:rotate(-26deg);border-color:#4487fb66}
+footer{border:0;border-top:1px solid #ffffff24}
+dialog{background:#0b1936;color:white;border:1px solid #335483;border-radius:24px;padding:32px;max-width:min(90%,490px)}dialog::backdrop{background:#02081bcc}h2{font-size:36px;letter-spacing:-.05em}
+@media(max-width:740px){main{grid-template-columns:1fr;padding:40px 0 10px}figure{width:min(90%,370px)}h1{font-size:17vw}footer,nav{font-size:12px;gap:12px}.brand{font-size:14px}header{gap:8px}nav a{display:none}}
+</style>
+<header><a class="brand" href="./"><img src="logo.png" alt="">Salva Barragán</a><nav><a href="./">Inicio</a><a href="#sobre-mi" onclick="document.querySelector('dialog').showModal();return false">Sobre mí ↗</a></nav></header>
+<main><section><small>HOLA, SOY</small><h1>Salva<br>Barragán<span>.</span></h1>
+<p>Bienvenido a mi rincón de internet. Aquí iré compartiendo mis ideas y proyectos.</p>
+<button onclick="document.querySelector('dialog').showModal()">Conóceme <b>↗</b></button></section>
+<figure><img src="logo.png" alt="Monograma azul con las iniciales SB"></figure></main>
+<footer>© Salva Barragán <a href="https://salvabarragan.com/">salvabarragan.com ↗</a></footer>
+<dialog aria-labelledby="titulo"><small>SOBRE MÍ</small><h2 id="titulo">De Salva Barragán a SB<span>.</span></h2>
+<p>Quería tener un sitio propio en internet y empecé con dos cosas muy mías. Mi nombre le da dirección a esta página y mis iniciales le dan forma al logo.</p><p>Si te fijas en el centro, el último trazo de la S dibuja también el borde de la B.</p>
+<form method="dialog"><button>Volver a la portada ←</button></form></dialog></html>
