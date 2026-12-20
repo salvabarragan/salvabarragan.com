@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Salva Barragán · Web personal</title>
-<meta name="description" content="La web personal de Salva Barragán. Explora mi identidad visual y juega con un generador de ondas interactivo.">
+<title>Salva Barragán · Portfolio</title>
+<meta name="description" content="Portfolio de Salva Barragán, estudiante de Bachillerato. Descubre Cestika y mis proyectos de programación en Python.">
 <meta name="theme-color" content="#040917">
 <link rel="icon" href="logo.png">
 <style>
@@ -32,8 +32,6 @@ nav a:first-child:after{content:'';position:absolute;bottom:-10px;height:2px;bac
 .primary:hover{color:white;background:#267eff;transform:translateY(-3px)}
 svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 #inicio{position:relative;isolation:isolate;overflow:hidden;min-height:100svh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 77% 48%,#082762 0%,#061431 26%,transparent 60%),linear-gradient(120deg,#040814,#050d21)}
-canvas{display:block;width:100%;height:100%}
-#sky{position:absolute;inset:0;z-index:-1}
 .hero{display:grid;grid-template-columns:54% 46%;align-items:center;padding:65px 0 96px;flex:1}
 small,.tiny{font:600 12px/1.5 Consolas,monospace;letter-spacing:.16em;text-transform:uppercase;color:#7ebaff;display:flex;align-items:center;gap:13px}
 small:before{content:'';width:35px;height:2px;background:#328fff}
@@ -44,15 +42,11 @@ p{color:var(--muted);font-size:clamp(17px,1.35vw,21px);line-height:1.62;max-widt
 .actions{display:flex;gap:30px;align-items:center;margin-top:35px;font-size:15px;font-weight:600}
 .orb{position:relative;aspect-ratio:1;display:grid;place-items:center;pointer-events:none}
 .orb img{width:84%;mix-blend-mode:screen;mask-image:radial-gradient(ellipse,#000 58%,transparent 71%);filter:drop-shadow(0 10px 24px #0055ff55);transform:translate(var(--x,0),var(--y,0));transition:transform .6s ease-out}
-.ring{position:absolute;inset:5%;border:1px solid #408dff45;border-radius:100%;transform:rotate(-30deg);animation:orbit 50s linear infinite}
-.ring:nth-child(2){inset:13% -4%;transform:rotate(32deg);animation-direction:reverse;animation-duration:75s}
-.ring:nth-child(3){inset:0;border-style:dashed;border-color:#509aff29;animation-duration:145s}
+.ring{position:absolute;inset:5%;border:1px solid #408dff45;border-radius:100%;transform:rotate(-30deg);}
+.ring:nth-child(2){inset:13% -4%;transform:rotate(32deg);}
+.ring:nth-child(3){inset:0;border-style:dashed;border-color:#509aff29;}
 .ring:after{content:'';position:absolute;top:50%;left:-4px;width:7px;height:7px;border-radius:100%;background:#c9eeff;box-shadow:0 0 6px 2px #399cff,0 0 22px 4px #0066ff}
 .ring:nth-child(2):after{left:100%}
-@keyframes orbit{to{rotate:1turn}}
-.base{padding:0 0 30px;font-size:14px;color:#c8d6ed}
-.round{border-radius:100%;border:1px solid #ffffff42;display:grid;place-items:center;width:42px;height:42px;background:#07143388}
-#pause{font-size:13px}
 .block{padding:clamp(64px,9vw,140px) 0;border-top:1px solid var(--line)}
 .about{display:grid;grid-template-columns:1fr 1fr;gap:5vw;align-items:center}
 h2{font:700 clamp(43px,5.2vw,86px)/1.07 Arial,sans-serif;letter-spacing:-.065em;margin-top:20px}
@@ -62,30 +56,57 @@ em{color:var(--blue);font-style:normal}
 article{min-width:0}
 .art{aspect-ratio:1.64;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at center,#0d2f67,#06112a);border:1px solid var(--line);position:relative}
 .art img{position:absolute;width:72%;inset:50% auto auto 50%;transform:translate(-50%,-50%);mix-blend-mode:screen;mask-image:radial-gradient(ellipse,#000 60%,transparent 71%)}
-.logoart:before{content:'';position:absolute;inset:0;background:linear-gradient(#5b9aff1a 1px,transparent 1px),linear-gradient(90deg,#5b9aff1a 1px,transparent 1px);background-size:8% 13%;background-position:center}
 h3{font-size:clamp(23px,2.1vw,34px);letter-spacing:-.045em;margin-top:20px}
 article p{font-size:17px;margin:6px 0 19px}
-article button,article .visit,details summary{color:#67adff;cursor:pointer;font-weight:600}
-details p{padding:14px 0}
+article .visit{color:#67adff;cursor:pointer;font-weight:600}
 footer{padding:32px 0;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
-dialog{background:#09152c;color:white;border:1px solid #ffffff30;border-radius:24px;padding:24px;width:min(94%,760px)}
-dialog::backdrop{background:#010512ce;backdrop-filter:blur(8px)}
-dialog h3{margin:0}
-dialog canvas{height:min(32vh,320px);background:#030b1c;border-radius:14px;margin:20px 0}
-label{display:grid;grid-template-columns:110px 1fr;align-items:center;margin:15px 0}
-input{width:100%;accent-color:#338aff}
-body.paused .ring{animation-play-state:paused}
 .art.cestika{display:block;background:#E8F7EC}
 .art.cestika img{mask-image:none;mix-blend-mode:normal}
-@media(min-width:781px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:780px){
 .wrap{width:89%}header{height:75px}.brand{font-size:16px}.brand img{width:51px}nav{gap:17px;font-size:14px}nav a:first-child,header>.outline{display:none}
 .hero,.about,.grid{grid-template-columns:1fr}.hero{padding:52px 0 0}.orb{width:min(76vw,360px);margin:18px auto 24px}
 h1{font-size:clamp(66px,17vw,108px);margin:16px 0 20px}.actions{gap:20px;margin-top:24px;font-size:14px}.primary{padding:14px 20px;font-size:14px}
-.base{padding-bottom:20px}.base>a{font-size:13px}.grid{gap:44px}.about{gap:27px}.tiny{font-size:10px}footer{font-size:13px}dialog{padding:18px}
 }
 @media(max-width:390px){.brand{font-size:0;gap:0}.actions{gap:14px}.actions svg{width:15px}.primary{padding:13px 15px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+#inicio{min-height:min(93svh,980px)}
+.hero{padding:clamp(55px,7vw,104px) 0}
+.orb:before{content:"";position:absolute;inset:-12%;background-image:radial-gradient(#5c9fff66 1px,transparent 1.4px);background-size:25px 25px;mask-image:radial-gradient(ellipse,#000 15%,transparent 72%)}
+.orb img{filter:none;transform:none}
+.ring:nth-child(3){transform:rotate(80deg)}
+.actions{flex-wrap:wrap}
+.actions a{white-space:nowrap}
+.block{padding:clamp(60px,7vw,108px) 0}
+.grid{gap:54px 32px}
+article{display:flex;flex-direction:column;align-items:flex-start}
+article .art{width:100%;display:grid;place-items:center;aspect-ratio:1.98}
+article .visit{margin-top:auto}
+article .visit:hover{color:white}
+.art svg{width:100%;height:100%;stroke-width:3;transition:transform .35s}
+.art:hover svg{transform:scale(1.04)}
+.art.cestika img{width:58%}
+.tasks{background:linear-gradient(130deg,#081944,#193b8c)}
+.game{background:linear-gradient(135deg,#211249,#472686)}
+.security{background:linear-gradient(130deg,#052730,#0b4e60)}
+.meta{margin-top:23px;color:#8ab9ff;font:600 12px/1.5 Consolas,monospace;text-transform:uppercase;letter-spacing:.1em}
+h3{margin-top:6px}
+#contacto{background:radial-gradient(ellipse at 5% 110%,#0a2659,transparent 65%)}
+#contacto p{margin:22px 0}
+.mail{width:fit-content;color:#73b6ff;font-size:clamp(18px,3.8vw,52px);font-weight:600;letter-spacing:-.04em}
+.mail svg{width:.9em;height:.9em}
+.mail:hover{color:white}
+#contacto .outline{width:fit-content;margin-top:26px}
+footer{padding-block:26px!important}
+@media(max-width:780px){
+header .brand{font-size:0;gap:0}
+nav{gap:clamp(11px,4vw,25px);font-size:clamp(12px,3.6vw,15px)}
+.hero{padding:48px 0 16px}
+.orb{margin:36px auto 16px;width:min(70vw,340px)}
+.grid{gap:44px}
+footer{font-size:12px}
+h1{font-size:min(17vw,108px)}
+}
 </style>
 </head>
 <body>
@@ -95,99 +116,49 @@ h1{font-size:clamp(66px,17vw,108px);margin:16px 0 20px}.actions{gap:20px;margin-
 </defs></svg>
 <main>
 <div id="inicio">
-<canvas id="sky" aria-hidden="true"></canvas>
+
 <header class="wrap">
 <a class="brand" href="#inicio" aria-label="Salva Barragán, inicio"><img src="logo.png" alt="">Salva Barragán</a>
-<nav aria-label="Principal"><a href="#inicio">Inicio</a><a href="#sobre-mi">Sobre mí</a><a href="#proyectos">Proyectos</a></nav>
-<a class="outline" href="https://github.com/salvabarragan/salvabarragan.com" target="_blank" rel="noopener">Ver código <svg><use href="#diagonal"/></svg></a>
+<nav aria-label="Principal"><a href="#inicio">Inicio</a><a href="#proyectos">Proyectos</a><a href="#sobre-mi">Sobre mí</a><a href="#contacto">Contacto</a></nav>
+<a class="outline" href="https://github.com/salvabarragan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 22v-4c-4 1-4-2-6-2m12 6v-4c0-1-.3-1.6-1-2 4-.5 7-2 7-7 0-1.5-.5-2.5-1.6-3.6.4-1.2.3-2.4 0-3.4-1.5 0-3 .8-4 1.5a15 15 0 0 0-7 0C7 2.5 6 2 4.5 2c-.5 1-.5 2.5 0 3.5A5 5 0 0 0 3 9c0 5 3 6.5 7 7-.6.5-1 1-1 2"/></svg> GitHub ↗</a>
 </header>
 <div class="hero wrap">
 <div><small>Hola, soy</small>
 <h1>Salva<br><span>Barragán</span>.</h1>
-<p>Este es mi espacio para compartir lo que voy creando, desde mi propia marca hasta pequeños experimentos en la web.</p>
-<div class="actions"><a class="primary" href="#proyectos">Ver proyectos <svg><use href="#arrow"/></svg></a><a href="#sobre-mi">Sobre mí <svg style="transform:rotate(90deg)"><use href="#arrow"/></svg></a></div>
+<p>Estudio Bachillerato y quiero estudiar Ingeniería Informática y Matemáticas. Mientras tanto, aprendo a programar creando mis propios proyectos.</p>
+<div class="actions"><a class="primary" href="#proyectos">Ver proyectos <svg><use href="#arrow"/></svg></a><a href="#contacto">Contactar <svg><use href="#diagonal"/></svg></a></div>
 </div>
-<div class="orb"><i class="ring"></i><i class="ring"></i><i class="ring"></i><img src="logo.png" alt="Mis iniciales S y B entrelazadas en azul"></div>
-</div>
-<div class="base wrap row"><a href="#sobre-mi"><span class="round"><svg style="transform:rotate(90deg)"><use href="#arrow"/></svg></span> Sigue explorando</a><button id="pause"><span class="round">Ⅱ</span><span>Pausar animación</span></button></div>
-</div>
-<section class="block wrap about" id="sobre-mi">
-<div><small>01 &nbsp; / &nbsp; Sobre mí</small><h2>Un sitio con<br>mi nombre<em>.</em></h2></div>
-<div><p>Soy Salva Barragán. Quería tener un lugar en internet que pudiera cambiar a mi ritmo, empezando por dos cosas muy mías, mi nombre y mis iniciales.</p>
-<p>El azul de mi logo fue el punto de partida. En esta página puedes ver cómo queda en movimiento y probar tus propias combinaciones de ondas y color.</p></div>
-</section>
+<div class="orb" aria-hidden="true"><i class="ring"></i><i class="ring"></i><i class="ring"></i><img src="logo.png" alt=""></div>
+</div></div>
 <section class="block wrap" id="proyectos">
-<small>02 &nbsp; / &nbsp; Proyectos</small><h2>Lo que estoy creando<em>.</em></h2>
+<small>01 &nbsp; / &nbsp; Portfolio</small><h2>Mis proyectos<em>.</em></h2>
 <div class="grid">
-<article><a class="art cestika" href="/cestika/" aria-label="Descubrir Cestika"><img src="/cestika/app/logos/logo.svg" alt="Cestika"></a>
-<h3>Cestika</h3><p>Una app para compartir la lista de la compra en familia y saber qué queda en la despensa.</p>
-<a class="visit" href="/cestika/">Ver Cestika <svg aria-hidden="true"><use href="#arrow"/></svg></a></article>
-<article><div class="art"><canvas id="preview" aria-label="Ondas de luz azul"></canvas></div>
-<h3>Ondas de luz</h3><p>Un experimento interactivo para dibujar con curvas. Cambia la altura, la frecuencia y el color.</p>
-<button id="open">Probar el generador <svg><use href="#diagonal"/></svg></button></article>
-<article><div class="art logoart"><img src="logo.png" alt="Logotipo SB"></div>
-<h3>Identidad SB</h3><p>Dos iniciales en un solo símbolo. La forma que da identidad a esta web.</p>
-<details><summary>Descubrir el diseño</summary><p>Fíjate en el hueco central. La curva de la S marca el borde interior de la B. El degradado pasa de azul claro a azul intenso justo donde se cruzan los dos trazos.</p><a href="logo.png" target="_blank" rel="noopener">Abrir el logo original ↗</a></details></article>
+<article><a class="art cestika" href="/cestika/" aria-label="Abrir Cestika"><img src="/cestika/app/logos/logo.svg" alt="Cestika"></a>
+<div class="meta">Aplicación web · Hogar</div><h3>Cestika</h3>
+<p>¿Queda leche en casa? Con Cestika, toda la familia puede consultar la despensa y compartir la lista de la compra.</p>
+<a class="visit" href="/cestika/">Ver Cestika <svg><use href="#arrow"/></svg></a></article>
+<article><a class="art tasks" href="https://github.com/salvabarragan/engineering-playground" aria-label="Engineering Playground en GitHub">
+<svg viewBox="0 0 500 250" aria-hidden="true"><g transform="rotate(-6 250 125)"><rect x="132" y="33" width="236" height="184" rx="20" fill="#081736" stroke="#538eff"/><path stroke="#d7efff" d="M162 64h99M162 70h58" stroke-width="5"/><path stroke="#6698ed" d="M201 103h123m-123 36h96m-96 36h119" stroke-width="7"/><g stroke="#74caff"><path d="m161 101 7 7 13-15m-20 45 7 7 13-15"/><rect x="161" y="166" width="17" height="17" rx="4"/></g></g></svg></a>
+<div class="meta">Python · Organización</div><h3>Engineering Playground</h3>
+<p>Un gestor para crear, editar y ordenar tareas por fecha o nombre. Con este proyecto practico cómo documentar código y gestionar cambios con Git.</p>
+<a class="visit" href="https://github.com/salvabarragan/engineering-playground">Ver en GitHub ↗</a></article>
+<article><a class="art game" href="https://github.com/salvabarragan/Tic-Tac-Toe" aria-label="Tres en raya en GitHub">
+<svg viewBox="0 0 500 250" aria-hidden="true"><g transform="rotate(6 250 125)" stroke-width="6"><path stroke="#ad97ff" d="M218 29v192m64-192v192M154 93h192m-192 64h192"/><path stroke="#fff" d="m169 44 34 34m-34 0 34-34m30 64 34 34m-34 0 34-34m30 64 34 34m-34 0 34-34"/><g stroke="#58cfff"><circle cx="314" cy="61" r="20"/><circle cx="186" cy="189" r="20"/><circle cx="250" cy="189" r="20"/></g></g></svg></a>
+<div class="meta">Python · Juego de consola</div><h3>Tres en raya</h3>
+<p>El clásico juego de cruces y círculos para jugar en la terminal. Separé el tablero de las reglas del juego para poder probar la lógica por partes.</p>
+<a class="visit" href="https://github.com/salvabarragan/Tic-Tac-Toe">Ver en GitHub ↗</a></article>
+<article><a class="art security" href="https://github.com/salvabarragan/password-security-analyzer" aria-label="Password Security Analyzer en GitHub">
+<svg viewBox="0 0 500 250" aria-hidden="true"><g stroke="#5fe4df"><path fill="#082c39" d="m250 27 80 32v54q0 70-80 110-80-40-80-110V59Z"/><rect fill="#0b4753" x="125" y="96" width="250" height="58" rx="15"/></g><path d="M166 125h168" stroke="#d2fffa" stroke-width="12" stroke-dasharray=".1 28"/></svg></a>
+<div class="meta">Python · En desarrollo</div><h3>Password Security Analyzer</h3>
+<p>Mi objetivo es explicar qué hace que una contraseña sea predecible y ofrecer sugerencias de mejora junto a la puntuación.</p>
+<a class="visit" href="https://github.com/salvabarragan/password-security-analyzer">Ver en GitHub ↗</a></article>
 </div></section>
-</main>
-<footer class="wrap"><span>© 2026 Salva Barragán</span><a href="#inicio">Volver arriba ↑</a></footer>
-<dialog aria-labelledby="title"><div class="row"><h3 id="title">Ondas de luz</h3><form method="dialog"><button class="round" aria-label="Cerrar">✕</button></form></div>
-<canvas id="lab" aria-label="Tu dibujo de ondas"></canvas>
-<label>Altura<input type="range" min="5" max="40" value="28" id="amp"></label>
-<label>Frecuencia<input type="range" min="1" max="10" value="3" id="freq"></label>
-<label>Color<input type="range" min="0" max="360" value="214" id="hue"></label>
-<div class="row"><button id="reset">Restablecer</button><a class="primary" id="save" download="ondas-sb.png">Guardar PNG ↓</a></div></dialog>
-<script>
-const $=s=>document.querySelector(s),sky=$('#sky'),pause=$('#pause'),dialog=$('dialog'),orb=$('.orb');
-let stopped=matchMedia('(prefers-reduced-motion:reduce)').matches,time=0,last=0,frame;
-function size(c){
- const d=Math.min(devicePixelRatio,2),w=c.clientWidth,h=c.clientHeight;
- c.width=w*d;c.height=h*d;
- const ctx=c.getContext('2d');ctx.scale(d,d);return [ctx,w,h]
-}
-let view,stars;
-function draw(){
- const [ctx,w,h]=view;
- ctx.clearRect(0,0,w,h);
- for(const [x,y,a] of stars){ctx.fillStyle='rgba(137,197,255,'+a+')';ctx.fillRect(x*w,y*h,a*2,a*2)}
- const grad=ctx.createLinearGradient(0,0,w,0);
- grad.addColorStop(0,'#1c57fb33');grad.addColorStop(.52,'#226cff77');grad.addColorStop(.78,'#42baffbb');grad.addColorStop(1,'#224eff88');
- ctx.strokeStyle=grad;ctx.lineWidth=.85;
- for(let j=0;j<52;j++){
- const t=j/51;ctx.beginPath();
- for(let x=0;x<=w+6;x+=6){
- const u=x/w,y=h*(.92-.22*Math.pow(u,3)+.052*Math.sin(8*u+time+t*2)+.09*(t-.5)*Math.cos(6*u+time)+.038*Math.sin(u*13+t*2-time));
- ctx.lineTo(x,y)}
- ctx.stroke()}
-}
-function wave(c){
- const [ctx,w,h]=size(c),a=+$('#amp').value/100,f=+$('#freq').value,col=+$('#hue').value;
- ctx.fillStyle='#030b1c';ctx.fillRect(0,0,w,h);ctx.lineWidth=1.25;
- for(let j=0;j<75;j++){
- let t=j/75;ctx.strokeStyle='hsla('+(col+35*t-15)+',100%,'+(52+21*t)+'%,.65)';ctx.beginPath();
- for(let x=0;x<=w;x+=2){
- let u=x/w;ctx.lineTo(x,h*(.5+a*(.72*Math.sin(u*f*3.14+3*t)+.42*Math.cos(8*u-2*t)+.6*(t-.5))))}
- ctx.stroke()}
-}
-function resize(){
- view=size(sky);let seed=17;const rand=()=>((seed=seed*16807%2147483647)/2147483647);
- stars=Array.from({length:210},()=>[rand(),rand(),rand()*.65]);draw();wave($('#preview'));if(dialog.open)wave($('#lab'))
-}
-function run(now){
- if(stopped)return;
- if(now-last>40){time+=.012;last=now;if(scrollY<view[2]&&!dialog.open)draw()}
- frame=requestAnimationFrame(run)
-}
-function toggle(){
- document.body.classList.toggle('paused',stopped);
- pause.firstElementChild.textContent=stopped?'▷':'Ⅱ';pause.lastElementChild.textContent=stopped?'Activar animación':'Pausar animación';
- cancelAnimationFrame(frame);if(!stopped)frame=requestAnimationFrame(run)
-}
-pause.onclick=()=>{stopped=!stopped;toggle()};
-$('#inicio').onpointermove=e=>{if(stopped||e.pointerType!='mouse')return;orb.style.setProperty('--x',(e.clientX/innerWidth-.5)*22+'px');orb.style.setProperty('--y',(e.clientY/innerHeight-.5)*22+'px')};
-$('#open').onclick=()=>{dialog.showModal();wave($('#lab'))};
-dialog.oninput=()=>wave($('#lab'));
-$('#reset').onclick=()=>{dialog.querySelectorAll('input').forEach(i=>i.value=i.defaultValue);wave($('#lab'))};
-$('#save').onclick=e=>e.currentTarget.href=$('#lab').toDataURL();
-window.addEventListener('resize',resize);resize();toggle();
-</script></body></html>
+<section class="block wrap about" id="sobre-mi"><div><small>02 &nbsp; / &nbsp; Sobre mí</small><h2>Fuera del código<em>.</em></h2></div>
+<div><p>Estoy en Bachillerato. De las matemáticas me interesa entender cómo se resuelve un problema y de la informática, poder convertir esa solución en algo que se pueda usar.</p>
+<p>También me gusta leer e ir al gimnasio. Soy disciplinado y trato de aplicar esa misma constancia cuando estudio, entreno o me atasco con un programa.</p></div></section>
+<section class="block" id="contacto"><div class="wrap"><small>03 &nbsp; / &nbsp; Contacto</small><h2>¿Hablamos<em>?</em></h2>
+<p>Si quieres preguntarme por un proyecto o proponerme una idea, escríbeme.</p>
+<a class="mail" href="mailto:hello@salvabarragan.com">hello@salvabarragan.com <svg><use href="#diagonal"/></svg></a>
+<a class="outline" href="https://github.com/salvabarragan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 22v-4c-4 1-4-2-6-2m12 6v-4c0-1-.3-1.6-1-2 4-.5 7-2 7-7 0-1.5-.5-2.5-1.6-3.6.4-1.2.3-2.4 0-3.4-1.5 0-3 .8-4 1.5a15 15 0 0 0-7 0C7 2.5 6 2 4.5 2c-.5 1-.5 2.5 0 3.5A5 5 0 0 0 3 9c0 5 3 6.5 7 7-.6.5-1 1-1 2"/></svg> @salvabarragan ↗</a></div></section>
+</main><footer class="wrap"><span>© 2026 Salva Barragán</span><a href="#inicio">Volver arriba ↑</a></footer>
+</body></html>
