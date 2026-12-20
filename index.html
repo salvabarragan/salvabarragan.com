@@ -65,7 +65,7 @@ article{min-width:0}
 .logoart:before{content:'';position:absolute;inset:0;background:linear-gradient(#5b9aff1a 1px,transparent 1px),linear-gradient(90deg,#5b9aff1a 1px,transparent 1px);background-size:8% 13%;background-position:center}
 h3{font-size:clamp(23px,2.1vw,34px);letter-spacing:-.045em;margin-top:20px}
 article p{font-size:17px;margin:6px 0 19px}
-article button,details summary{color:#67adff;cursor:pointer;font-weight:600}
+article button,article .visit,details summary{color:#67adff;cursor:pointer;font-weight:600}
 details p{padding:14px 0}
 footer{padding:32px 0;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
 dialog{background:#09152c;color:white;border:1px solid #ffffff30;border-radius:24px;padding:24px;width:min(94%,760px)}
@@ -75,6 +75,9 @@ dialog canvas{height:min(32vh,320px);background:#030b1c;border-radius:14px;margi
 label{display:grid;grid-template-columns:110px 1fr;align-items:center;margin:15px 0}
 input{width:100%;accent-color:#338aff}
 body.paused .ring{animation-play-state:paused}
+.art.cestika{display:block;background:#E8F7EC}
+.art.cestika img{mask-image:none;mix-blend-mode:normal}
+@media(min-width:781px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:780px){
 .wrap{width:89%}header{height:75px}.brand{font-size:16px}.brand img{width:51px}nav{gap:17px;font-size:14px}nav a:first-child,header>.outline{display:none}
 .hero,.about,.grid{grid-template-columns:1fr}.hero{padding:52px 0 0}.orb{width:min(76vw,360px);margin:18px auto 24px}
@@ -116,6 +119,9 @@ h1{font-size:clamp(66px,17vw,108px);margin:16px 0 20px}.actions{gap:20px;margin-
 <section class="block wrap" id="proyectos">
 <small>02 &nbsp; / &nbsp; Proyectos</small><h2>Lo que estoy creando<em>.</em></h2>
 <div class="grid">
+<article><a class="art cestika" href="/cestika/" aria-label="Descubrir Cestika"><img src="/cestika/app/logos/logo.svg" alt="Cestika"></a>
+<h3>Cestika</h3><p>Una app para compartir la lista de la compra en familia y saber qué queda en la despensa.</p>
+<a class="visit" href="/cestika/">Ver Cestika <svg aria-hidden="true"><use href="#arrow"/></svg></a></article>
 <article><div class="art"><canvas id="preview" aria-label="Ondas de luz azul"></canvas></div>
 <h3>Ondas de luz</h3><p>Un experimento interactivo para dibujar con curvas. Cambia la altura, la frecuencia y el color.</p>
 <button id="open">Probar el generador <svg><use href="#diagonal"/></svg></button></article>

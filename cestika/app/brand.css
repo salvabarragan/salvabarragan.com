@@ -1,0 +1,16 @@
+@font-face{font-family:Inter;src:url(fonts/inter.woff2);font-weight:100 900;font-display:swap}
+@font-face{font-family:Sora;src:url(fonts/sora.woff2);font-weight:100 800;font-display:swap}
+:root{
+ --bg:var(--ck-page);--card:var(--ck-surface);--ink:var(--ck-text);--mut:var(--ck-muted);
+ --line:var(--ck-border);--pri:var(--ck-brand);--pri2:var(--ck-soft);--onpri:var(--ck-action-text);
+ --warn:var(--ck-danger);--leaf:var(--ck-accent);--shadow:var(--ck-shadow);
+ --small:14px;--normal:16px;--title:22px;color-scheme:light
+}
+:root[data-theme=dark]{color-scheme:dark}
+.cv,.cv img{display:block;width:100%}
+.cv img+img,[data-theme=dark] .cv img:first-child{display:none}
+[data-theme=dark] .cv img+img{display:block}
+.cv.logo{width:185px;margin-left:0}
+h1,h2,h3,.sum b{font-family:var(--ck-heading-font);letter-spacing:-.035em}
+body :focus-visible{outline:3px solid var(--pri);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

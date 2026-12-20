@@ -1,0 +1,42 @@
+*{box-sizing:border-box}
+body{margin:auto;max-width:1220px;padding:0 5%;font:var(--normal)/1.6 var(--ck-body-font);background:var(--bg);color:var(--ink)}
+header,footer,nav,.row,.end{display:flex;align-items:center;justify-content:space-between;gap:18px}
+header,footer{padding:24px 0;font-size:var(--small)}
+header{border-bottom:1px solid var(--line)}
+nav{gap:28px}
+a{font-weight:600;text-decoration:none;color:var(--pri)}
+a:hover{text-decoration:underline}
+.button{display:inline-flex;align-items:center;gap:24px;background:var(--ck-action-bg);color:var(--onpri);padding:14px 22px;border-radius:var(--ck-radius);transition:transform var(--ck-transition)}
+.button:hover{transform:translateY(-2px)}
+nav .button{padding:11px 18px}
+.hero,.grid{display:grid;grid-template-columns:1fr 1fr;gap:6%;align-items:center}
+.hero{padding:clamp(48px,8vw,108px) 0}
+h1{font-size:clamp(54px,6.6vw,88px);line-height:1.04;letter-spacing:-.065em;margin:0}
+em{font-style:normal;color:var(--pri)}
+p{font-size:clamp(17px,1.5vw,20px);color:var(--mut);margin:26px 0 32px;max-width:455px}
+figure{margin:0;padding:12% 9% 9%;background:var(--pri2);border-radius:36px}
+.sample{background:var(--card);border-radius:22px;padding:8px 6% 22px;box-shadow:0 16px 36px #0f513216}
+.row{padding:18px 0;font-weight:650;gap:12px}
+.row+.row{border-top:1px solid var(--line)}
+strong{font:700 var(--title) var(--ck-heading-font)}
+.tag,figcaption{background:var(--pri);color:var(--onpri);border-radius:24px;font-size:13px;font-weight:600;padding:6px 14px}
+.tag{background:var(--pri2);color:var(--pri)}
+svg{width:44px;background:var(--bg);border-radius:12px;padding:3px}
+small{display:block;color:var(--mut);font-weight:450;font-size:12px}
+b{margin-left:auto;white-space:nowrap;color:var(--pri)}
+figcaption{position:relative;width:fit-content;margin:-20px auto 0;padding:12px 18px}
+h2{font-size:clamp(26px,3vw,40px);line-height:1.2}
+.grid{grid-template-columns:repeat(3,1fr);gap:32px;align-items:start}
+article{border-top:2px solid var(--line);color:var(--mut)}
+h3{margin:18px 0 8px;color:var(--ink);font-size:18px}
+.end{margin:72px 0 24px;padding:32px;background:var(--pri2);border-radius:24px}
+@media(max-width:850px){
+.hero,.grid{grid-template-columns:1fr;gap:36px}
+nav a:first-child{display:none}
+figure{padding:24px 12px}
+.end,footer{flex-direction:column;text-align:center;gap:6px}
+nav,header{gap:9px;font-size:12px}
+header .cv.logo{width:138px;margin-left:0}
+nav .button{padding:12px 9px}
+}
+@media(max-width:360px){header{flex-wrap:wrap}.row{font-size:13px;gap:6px}figcaption{font-size:11px}}
