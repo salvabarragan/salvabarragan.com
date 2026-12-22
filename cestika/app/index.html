@@ -19,7 +19,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 ui-rounded,"SF
 .app{max-width:620px;margin:0 auto;padding:18px 16px 130px}
 header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 h1{font-size:26px;margin:0;letter-spacing:-.5px}h1 small{display:block;font-size:13px;color:var(--mut);font-weight:500;letter-spacing:0;margin-top:2px}
-.brand{display:flex;align-items:center;gap:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.brand{display:flex;align-items:center;gap:8px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:22px;border:0;cursor:pointer;box-shadow:var(--shadow);transition:transform .2s}
 .av:active{transform:scale(.9)}
@@ -91,7 +91,7 @@ input:focus,select:focus{border-color:var(--pri)}
 </head>
 <body>
 <div class="app">
-  <header><h1 id="ttl"><span class="brand" id="brand" role="button" tabindex="0" aria-label="Cestika"></span><small id="sub">Compra familiar</small></h1><button class="av" id="me" aria-label="Mi perfil"></button></header>
+  <header><h1 id="ttl"><span class="brand" id="brand" aria-hidden="true"></span><small id="sub">Compra familiar</small></h1><button class="av" id="me" aria-label="Mi perfil"></button></header>
   <div id="note" role="alert"></div>
   <div class="sum"><div><b id="s1">0</b><span>por comprar</span></div><div><b id="s2">0</b><span>en despensa</span></div><div><b id="s3">0</b><span>stock bajo</span></div></div>
   <div class="bar"><i id="pb" style="width:0"></i></div>

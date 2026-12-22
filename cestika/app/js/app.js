@@ -40,7 +40,7 @@ function toast(msg) {
 }
 function setNote(html) { $('#note').innerHTML = html; }
 function setLoading() { $('#main').innerHTML = `<div class="loading" role="status">${mark('symbol')}Cargando…</div>`; }
-// El logo reacciona a los gestos importantes (comprar, añadir, tocar el logo).
+// El logo conserva la reacción al comprar; la marca ya no es interactiva.
 function logoPop() {
   const el = document.querySelector('#brand .cv'); if (!el) return;
   el.classList.remove('pop'); void el.getBoundingClientRect(); el.classList.add('pop');
@@ -176,7 +176,7 @@ function onRealtime(table, payload) {
 async function handleSession(session) {
   const user = session?.user;
   if (!user) { teardown(); showAuth(window.location.search === '?registro' ? 'register' : 'login'); return; }
-  if (S.uid === user.id) return;       // mismo usuario (p. ej. refresco de token)
+  if (S.uid === user.id) { S.user = user; return; } // refresco de token o reautenticación
   S.uid = user.id; S.user = user;
   try { await loadUserContext(); }
   catch (e) { S.uid = null; showError(e); }
@@ -212,13 +212,27 @@ function showAuth(mode = 'login', msg = '') {
     <label>Email</label><input id="ae" type="email" autocomplete="email" style="margin-bottom:10px">
     <label>Contraseña (mínimo 6 caracteres)</label><input id="ap" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}" style="margin-bottom:8px">
     <button class="btn" id="ago">${reg ? 'Crear cuenta' : 'Entrar'}</button>
+    ${api.auth.googleEnabled ? '<button class="btn google" id="agoogle" type="button">Continuar con Google</button>' : ''}
     <button class="btn sec" id="aswitch" type="button">${reg ? 'Ya tengo cuenta' : 'No tengo cuenta'}</button></form>`, { lock: true });
   $('#aswitch').onclick = () => showAuth(reg ? 'login' : 'register');
+  const setAuthBusy = busy => {
+    for (const id of ['#ago', '#aswitch', '#agoogle']) {
+      const button = $(id);
+      if (button) button.disabled = busy;
+    }
+  };
+  if ($('#agoogle')) $('#agoogle').onclick = async () => {
+    const redirectTo = new URL(window.location.pathname, window.location.origin).href;
+    setAuthBusy(true);
+    try { await api.auth.signInWithGoogle(redirectTo); }
+    catch (e) { showAuth(mode, 'No se pudo continuar con Google. ' + e.message); }
+  };
   $('#access').onsubmit = async event => {
     event.preventDefault();
+    if ($('#ago').disabled) return;
     const email = $('#ae').value.trim(), pass = $('#ap').value;
     if (!email || pass.length < 6) return showAuth(mode, 'Escribe un email y una contraseña de al menos 6 caracteres.');
-    $('#ago').disabled = true;
+    setAuthBusy(true);
     try {
       if (reg) {
         const name = $('#an').value.trim();
@@ -246,6 +260,7 @@ function showOnboarding(msg = '') {
     <label>Unirme con código</label>
     <input id="fj" maxlength="8" placeholder="Código de 8 caracteres" style="text-transform:uppercase;margin-bottom:8px">
     <button class="btn sec" id="fjn">Unirme</button>
+    ${canChangePassword() ? '<button class="btn sec" id="change-password">Cambiar contraseña</button>' : ''}
     <button class="btn del" id="lo" style="margin-top:14px">Cerrar sesión</button>`, { lock: true });
   $('#fc').onclick = async () => {
     const n = $('#fn').value.trim();
@@ -259,6 +274,7 @@ function showOnboarding(msg = '') {
     try { await api.joinFamily(c); await loadUserContext(); }
     catch (e) { showOnboarding(e.message); }
   };
+  if ($('#change-password')) $('#change-password').onclick = () => passwordSheet(() => showOnboarding());
   $('#lo').onclick = () => api.auth.signOut();
 }
 
@@ -278,7 +294,8 @@ function summary() {
 function render() {
   if (!S.loaded) return;
   summary();
-  $('#fab').style.display = S.tab === 'fam' ? 'none' : 'block';
+  // Añadir productos está disponible en las tres pestañas.
+  $('#fab').style.display = 'block';
   $('#main').innerHTML = S.tab === 'list' ? listHTML() : S.tab === 'pantry' ? pantryHTML() : familyHTML();
   hydrate($('#main'));
 }
@@ -601,6 +618,49 @@ function locationEditSheet(id) {
     };
   }
 }
+function canChangePassword() {
+  const identities = S.user?.identities || [];
+  const providers = S.user?.app_metadata?.providers || [];
+  return !!S.user?.email && (identities.some(i => i.provider === 'email') ||
+    providers.includes('email') || S.user?.app_metadata?.provider === 'email');
+}
+function passwordSheet(back = profileSheet) {
+  if (!canChangePassword()) return;
+  const uid = S.uid;
+  open(`<h2>Cambiar contraseña</h2>
+    <p class="sub">Confirma tu contraseña actual y elige una nueva de al menos 12 caracteres.</p>
+    <form class="account-password" id="password-form">
+      <label for="pw-current">Contraseña actual</label>
+      <input id="pw-current" name="current-password" type="password" autocomplete="current-password" required>
+      <label for="pw-new">Nueva contraseña</label>
+      <input id="pw-new" name="new-password" type="password" autocomplete="new-password" minlength="12" required>
+      <label for="pw-repeat">Repite la nueva contraseña</label>
+      <input id="pw-repeat" type="password" autocomplete="new-password" minlength="12" required>
+      <p class="account-message" id="pw-message" role="alert"></p>
+      <button class="btn" type="submit" id="pw-save">Cambiar contraseña</button>
+      <button class="btn sec" type="button" id="pw-cancel">Volver</button>
+    </form>`, { lock: true });
+  const form = $('#password-form'), current = $('#pw-current'), next = $('#pw-new'), repeat = $('#pw-repeat'),
+    message = $('#pw-message'), save = $('#pw-save'), cancel = $('#pw-cancel');
+  cancel.onclick = () => { form.reset(); back(); };
+  form.onsubmit = async e => {
+    e.preventDefault();
+    if (save.disabled) return;
+    if (next.value.length < 12 || next.value !== repeat.value || next.value === current.value) {
+      message.textContent = 'Las contraseñas nuevas deben coincidir, tener al menos 12 caracteres y ser distintas de la actual.';
+      return;
+    }
+    message.textContent = '';
+    save.disabled = cancel.disabled = true;
+    try {
+      await api.auth.changePassword(uid, current.value, next.value);
+      form.reset();
+      if (S.uid === uid) { back(); toast('Contraseña actualizada'); }
+    } catch (e) {
+      if (form.isConnected) { message.textContent = e.message; current.value = ''; current.focus(); }
+    } finally { save.disabled = cancel.disabled = false; }
+  };
+}
 function profileSheet() {
   const pr = S.profile || { display_name: '', avatar_emoji: AVS[0], color: COLS[0] };
   let emo = pr.avatar_emoji, col = pr.color;
@@ -610,10 +670,12 @@ function profileSheet() {
     <label>Color</label><div class="emos" id="ac">${COLS.map(c => `<button data-c="${c}" class="${c === col ? 'on' : ''}" style="background:${c}"></button>`).join('')}</div>
     <button class="btn" id="ok">Guardar</button>
     <button class="btn sec" id="cx">Cancelar</button>
+    ${canChangePassword() ? '<button class="btn sec" id="change-password">Cambiar contraseña</button>' : '<p class="sub">Si entras con Google, gestiona tu contraseña desde tu cuenta de Google.</p>'}
     <button class="btn del" id="lo">Cerrar sesión</button>`);
   $('#ae').onclick = e => { const b = e.target.closest('button'); if (!b) return; emo = b.dataset.e; document.querySelectorAll('#ae button').forEach(x => x.classList.toggle('on', x === b)); };
   $('#ac').onclick = e => { const b = e.target.closest('button'); if (!b) return; col = b.dataset.c; document.querySelectorAll('#ac button').forEach(x => x.classList.toggle('on', x === b)); };
   $('#cx').onclick = () => close();
+  if ($('#change-password')) $('#change-password').onclick = () => passwordSheet();
   $('#lo').onclick = () => api.auth.signOut();
   $('#ok').onclick = async () => {
     const n = $('#mn').value.trim();
@@ -685,8 +747,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>${extraCss}</style>`);
 
 // ---------- marca ----------
 $('#brand').innerHTML = mark();
-$('#brand').onclick = logoPop;
-$('#brand').onkeydown = e => { if (['Enter',' '].includes(e.key)) { e.preventDefault(); logoPop(); } };
+// La marca permanece estática al pulsarla.
 document.addEventListener('keydown', e => {
   if (e.target.matches?.('.info[data-a="edit"]') && ['Enter',' '].includes(e.key)) { e.preventDefault(); e.target.click(); }
   if (!$('#ov').classList.contains('on')) return;

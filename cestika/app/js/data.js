@@ -1,6 +1,6 @@
 // Capa de datos: toda la comunicación con Supabase pasa por aquí.
 // La interfaz (app.js) no conoce tablas ni RPC, solo estas funciones.
-import { supabase } from './supabase.js';
+import { supabase, googleAuthEnabled } from './supabase.js';
 
 export class AppError extends Error {}
 
@@ -26,6 +26,30 @@ export const auth = {
   },
   async signIn(email, password) {
     unwrap(await supabase.auth.signInWithPassword({ email, password }));
+  },
+  googleEnabled: googleAuthEnabled,
+  async signInWithGoogle(redirectTo) {
+    if (!googleAuthEnabled) throw new AppError('El inicio de sesión con Google aún no está disponible.');
+    unwrap(await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } }));
+  },
+  async changePassword(expectedUserId, currentPassword, newPassword) {
+    if (!currentPassword || newPassword.length < 12 || currentPassword === newPassword) {
+      throw new AppError('Elige una contraseña nueva distinta, de al menos 12 caracteres.');
+    }
+    const { user } = unwrap(await supabase.auth.getUser());
+    if (!user || user.id !== expectedUserId || !user.email) {
+      throw new AppError('Tu sesión ha cambiado. Vuelve a iniciar sesión.');
+    }
+    // Verificar la contraseña actual renueva la autenticación sin enviar correos.
+    const reauthenticated = unwrap(await supabase.auth.signInWithPassword({
+      email: user.email, password: currentPassword
+    }));
+    if (reauthenticated.user?.id !== expectedUserId || !reauthenticated.session) {
+      throw new AppError('Tu sesión ha cambiado. Vuelve a iniciar sesión.');
+    }
+    const { user: activeUser } = unwrap(await supabase.auth.getUser());
+    if (activeUser?.id !== expectedUserId) throw new AppError('Tu sesión ha cambiado.');
+    unwrap(await supabase.auth.updateUser({ password: newPassword }));
   },
   async signOut() {
     unwrap(await supabase.auth.signOut());
