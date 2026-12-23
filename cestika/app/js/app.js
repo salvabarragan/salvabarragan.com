@@ -213,7 +213,7 @@ function showAuth(mode = 'login', msg = '') {
   const reg = mode === 'register';
   open(`<form id="access"><div class="hero">${mark()}</div>
     <h2>${reg ? 'Crear cuenta en Cestika' : 'Entrar en Cestika'}</h2>
-    <p class="sub">${reg ? 'Alpha 0.1 · Por ahora, el registro está limitado al equipo de pruebas de Cestika.' : 'Tu hogar, en orden.'}</p>
+    <p class="sub">${reg ? 'Te enviaremos un enlace para confirmar tu correo.' : 'Tu hogar, en orden.'}</p>
     ${msg ? `<div class="note">${esc(msg)}</div>` : ''}
     ${reg ? '<label>Tu nombre</label><input id="an" maxlength="40" placeholder="Ej. Mamá" style="margin-bottom:10px">' : ''}
     <label>Email</label><input id="ae" type="email" autocomplete="email" style="margin-bottom:10px">
