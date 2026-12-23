@@ -11,8 +11,14 @@ const MESSAGES = {
   'Failed to fetch': 'Sin conexión con el servidor.'
 };
 
+const ERROR_CODES = {
+  over_email_send_rate_limit: 'Se ha alcanzado el límite temporal de correos. Espera antes de volver a intentarlo.',
+  email_address_not_authorized: 'El registro por correo no está disponible para esta dirección en este momento.',
+  weak_password: 'La contraseña debe cumplir los requisitos de seguridad (al menos 12 caracteres).'
+};
+
 function unwrap({ data, error }) {
-  if (error) throw new AppError(MESSAGES[error.message] || error.message || 'Error inesperado.');
+  if (error) throw new AppError(ERROR_CODES[error.code] || MESSAGES[error.message] || error.message || 'Error inesperado.');
   return data;
 }
 

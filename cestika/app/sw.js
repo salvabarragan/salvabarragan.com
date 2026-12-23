@@ -1,7 +1,7 @@
 // Incrementar la versión al cambiar recursos del shell.
 const scope = self.registration.scope;
 const prefix = 'cestika:' + scope + ':';
-const version = prefix + '6';
+const version = prefix + '7';
 const files = ['./','index.html','tokens.css','brand.css','app.css','theme.js','config.js','manifest.json',
   'fonts/inter.woff2','fonts/sora.woff2',
   ...['app','data','stock','images','supabase','logo'].map(n => 'js/'+n+'.js'),
