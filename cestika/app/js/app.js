@@ -46,17 +46,6 @@ function logoPop() {
   clearTimeout(logoPop.t); logoPop.t = setTimeout(() => el.classList.remove('pop'), 700);
 }
 function showError(e) { console.error(e); setNote(`<div class="note">⚠️ ${esc(e.message || 'Error inesperado')}</div>`); }
-function burst(el) {
-  const r = el.getBoundingClientRect();
-  for (let i = 0; i < 10; i++) {
-    const s = document.createElement('span');
-    s.className = 'cf'; s.textContent = ['✨', '🎉', '🟢', '⭐'][i % 4];
-    s.style.left = r.left + r.width / 2 + 'px'; s.style.top = r.top + 'px';
-    s.style.setProperty('--x', (Math.random() * 160 - 80) + 'px');
-    s.style.setProperty('--y', (Math.random() * -120 - 20) + 'px');
-    document.body.appendChild(s); setTimeout(() => s.remove(), 950);
-  }
-}
 function actText(a) {
   const who = a.profiles?.display_name || 'Alguien';
   const pl = a.payload || {};
@@ -709,23 +698,38 @@ function settings() {
   $('#done').onclick = () => close();
 }
 
+// Pequeñas vistas de ejemplo construidas con los mismos componentes de la app
+// (no son ilustraciones genéricas): reflejan exactamente lo que el usuario verá.
+const GUIDE_STEPS = [
+  { title: 'Añade tu primer producto', body: 'Pulsa +, escribe «Leche» e indica cuántas unidades tienes y dónde las guardas.',
+    demo: `<div class="gd-item"><span class="gd-emo">🥛</span><div class="gd-info"><b>Leche entera</b><span>1 unidad · Nevera</span></div></div>` },
+  { title: 'Elige cuándo reponer', body: 'Si quieres tener 3 y te queda 1, se añaden 2 a la lista. Pon el mínimo en 0 para reponer a mano.',
+    demo: `<div class="gd-item"><span class="gd-emo">🥛</span><div class="gd-info"><b>Leche entera</b><span>1 de 3 unidades</span><div class="gd-bar"><i style="width:33%"></i></div></div><span class="pill">En lista</span></div>` },
+  { title: 'Marca tu compra', body: 'En Lista, ajusta la cantidad con − y +. Pulsa ✓ para sumar esas unidades a la despensa.',
+    demo: `<div class="gd-item"><span class="gd-emo">🥛</span><div class="gd-info"><b>Leche entera</b><span>Queda 1</span></div><div class="gd-step"><span>−</span><span class="gd-q">2</span><span>+</span></div><span class="gd-chk">✓</span></div>` },
+  { title: 'Comparte con tu familia', body: 'En Familia, copia tu código y envíalo solo a quienes quieras invitar. Podrán ver y editar la lista.',
+    demo: `<div class="gd-item"><span class="gd-emo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0M19 8v6m-3-3h6"/></svg></span><div class="gd-info"><b>Código de ejemplo</b><span style="letter-spacing:2px">FAM72K9X</span></div></div>` }
+];
 function guide(step = 0) {
-  const steps = [
-    ['Añade tu primer producto', 'Pulsa + y escribe el nombre. Si tienes leche en casa, indica cuántas unidades quedan y dónde las guardas.'],
-    ['Elige cuándo reponer', 'Con un mínimo de 3 y una botella en casa, Cestika apunta 2 en la lista. Usa 0 si prefieres añadir ese producto a mano.'],
-    ['Marca tu compra', 'En Lista, ajusta la cantidad con − y +. Pulsa ✓ para guardar lo comprado en su ubicación habitual. En Despensa, resta lo que consumas.'],
-    ['Comparte con tu familia', 'En Familia encontrarás el código de invitación. Compártelo solo con quienes deban ver y editar la lista. En Ajustes y ayuda puedes repetir esta guía.']
-  ];
-  const last = step === steps.length - 1;
-  open(`<div class="hero">${mark()}</div><p class="sub">Primeros pasos · ${step + 1} de ${steps.length}</p>
-    <h2>${steps[step][0]}</h2><p class="sub">${steps[step][1]}</p>
+  const last = step === GUIDE_STEPS.length - 1, s = GUIDE_STEPS[step];
+  open(`<div class="gd-head">
+      ${mark('symbol')}
+      <span>Paso ${step + 1} de ${GUIDE_STEPS.length}</span>
+      <div class="gd-dots" aria-hidden="true">
+        ${GUIDE_STEPS.map((_, i) => `<span class="${i <= step ? 'on' : ''}"></span>`).join('')}
+      </div>
+    </div>
+    <div class="gd-copy"><h2>${s.title}</h2><p>${s.body}</p></div>
+    <div class="gd-demo" aria-hidden="true">${s.demo}</div>
     <button class="btn" id="next">${last ? 'Empezar' : 'Siguiente'}</button>
-    ${step ? '<button class="btn sec" id="prev">Atrás</button>' : ''}
-    ${last ? '' : '<button class="btn sec" id="skip">Omitir tutorial</button>'}`);
+    <div class="gd-nav">
+      <button class="gd-link" id="prev" ${step ? '' : 'style="visibility:hidden" tabindex="-1"'}>Atrás</button>
+      <button class="gd-link" id="skip" ${last ? 'style="visibility:hidden" tabindex="-1"' : ''}>Omitir tutorial</button>
+    </div>`);
   const finish = () => { preference('guide-' + S.uid, 'seen'); close(); };
   $('#next').onclick = last ? finish : () => guide(step + 1);
-  if (step) $('#prev').onclick = () => guide(step - 1);
-  if (!last) $('#skip').onclick = finish;
+  $('#prev').onclick = step ? () => guide(step - 1) : null;
+  $('#skip').onclick = last ? null : finish;
 }
 
 // ---------- eventos ----------
@@ -760,7 +764,7 @@ async function onMainClick(e) {
   if (a === 'buy') {
     const q = S.buyQ[p.id] ?? p.list_quantity;
     it.querySelectorAll('button').forEach(button => button.disabled = true);
-    burst(b); it.classList.add('out');
+    it.classList.add('out');
     setTimeout(() => {
       delete S.buyQ[p.id];
       run(() => api.buyProduct(p.id, q), `${p.emoji} ${p.name} comprado (+${q})`, ['products', 'history', 'activity']).then(ok => {
@@ -791,7 +795,8 @@ const extraCss = `.row2{display:flex;gap:8px;margin:8px 0}
 .sub{color:var(--mut);margin:-6px 0 12px}
 .chk-row{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink);margin:6px 0 10px}
 .x{border:0;background:transparent;color:var(--mut);font-size:18px;cursor:pointer;padding:4px}
-.btn:disabled{opacity:.6}`;
+.btn:disabled{opacity:.6}
+`;
 document.head.insertAdjacentHTML('beforeend', `<style>${extraCss}</style>`);
 
 // ---------- marca ----------

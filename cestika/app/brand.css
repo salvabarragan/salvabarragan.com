@@ -3,7 +3,7 @@
 :root{
  --bg:var(--ck-page);--card:var(--ck-surface);--ink:var(--ck-text);--mut:var(--ck-muted);
  --line:var(--ck-border);--pri:var(--ck-brand);--pri2:var(--ck-soft);--onpri:var(--ck-action-text);
- --warn:var(--ck-danger);--leaf:var(--ck-accent);--shadow:var(--ck-shadow);
+ --warn:var(--ck-danger);--warnbg:var(--ck-danger-soft);--leaf:var(--ck-accent);--shadow:var(--ck-shadow);
  --small:14px;--normal:16px;--title:22px;color-scheme:light
 }
 :root[data-theme=dark]{color-scheme:dark}
