@@ -210,7 +210,7 @@ function showAuth(mode = 'login', msg = '') {
     ${msg ? `<div class="note">${esc(msg)}</div>` : ''}
     ${reg ? '<label>Tu nombre</label><input id="an" maxlength="40" placeholder="Ej. Mamá" style="margin-bottom:10px">' : ''}
     <label>Email</label><input id="ae" type="email" autocomplete="email" style="margin-bottom:10px">
-    <label>Contraseña (mínimo 6 caracteres)</label><input id="ap" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}" style="margin-bottom:8px">
+    <label>Contraseña${reg ? ' (mínimo 12 caracteres)' : ''}</label><input id="ap" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}" style="margin-bottom:8px">
     <button class="btn" id="ago">${reg ? 'Crear cuenta' : 'Entrar'}</button>
     ${api.auth.googleEnabled ? '<button class="btn google" id="agoogle" type="button">Continuar con Google</button>' : ''}
     <button class="btn sec" id="aswitch" type="button">${reg ? 'Ya tengo cuenta' : 'No tengo cuenta'}</button></form>`, { lock: true });
@@ -231,7 +231,8 @@ function showAuth(mode = 'login', msg = '') {
     event.preventDefault();
     if ($('#ago').disabled) return;
     const email = $('#ae').value.trim(), pass = $('#ap').value;
-    if (!email || pass.length < 6) return showAuth(mode, 'Escribe un email y una contraseña de al menos 6 caracteres.');
+    if (!email || !pass) return showAuth(mode, 'Escribe tu email y contraseña.');
+    if (reg && pass.length < 12) return showAuth(mode, 'La contraseña debe tener al menos 12 caracteres.');
     setAuthBusy(true);
     try {
       if (reg) {
