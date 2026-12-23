@@ -30,8 +30,7 @@ let unsubRealtime = null, refreshTimer = null, lockOverlay = false, firstLoad = 
 // ---------- utilidades ----------
 function hue(s) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
 function guess(n) { n = n.toLowerCase(); for (const [k, e] of GUESS) if (n.includes(k)) return e; return '🛒'; }
-// Una sola regla de «stock bajo», calculada en PostgreSQL (stock_status): low = por debajo del mínimo, out = agotado.
-const isLow = p => p.stock_status !== 'ok';
+const isEmpty = p => p.stock === 0;
 const listItems = () => S.products.filter(p => p.list_quantity != null);
 const fmtDate = s => new Date(s).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 function toast(msg) {
@@ -191,6 +190,8 @@ async function loadUserContext() {
   unsubRealtime?.(); subscribed = false;
   unsubRealtime = api.subscribeFamily(S.familyId, onRealtime);
   await refresh();
+  if (S.loaded && !$('#ov').classList.contains('on') && !preference('guide-' + S.uid)) guide();
+
 }
 function teardown() {
   unsubRealtime?.(); unsubRealtime = null; sync.k.clear(); clearCache();
@@ -211,21 +212,14 @@ function showAuth(mode = 'login', msg = '') {
     ${reg ? '<label>Tu nombre</label><input id="an" maxlength="40" placeholder="Ej. Mamá" style="margin-bottom:10px">' : ''}
     <label>Email</label><input id="ae" type="email" autocomplete="email" style="margin-bottom:10px">
     <label>Contraseña${reg ? ' (mínimo 12 caracteres)' : ''}</label><input id="ap" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}" style="margin-bottom:8px">
-    <button class="btn" id="ago">${reg ? 'Crear cuenta' : 'Entrar'}</button>
-    ${api.auth.googleEnabled ? '<button class="btn google" id="agoogle" type="button">Continuar con Google</button>' : ''}
+    <p class="sub">Al continuar aceptas las <a href="legal.html" target="_blank" rel="noopener">condiciones de uso</a>. Consulta la <a href="legal.html#privacidad" target="_blank" rel="noopener">política de privacidad</a>.</p><button class="btn" id="ago">${reg ? 'Crear cuenta' : 'Entrar'}</button>
     <button class="btn sec" id="aswitch" type="button">${reg ? 'Ya tengo cuenta' : 'No tengo cuenta'}</button></form>`, { lock: true });
   $('#aswitch').onclick = () => showAuth(reg ? 'login' : 'register');
   const setAuthBusy = busy => {
-    for (const id of ['#ago', '#aswitch', '#agoogle']) {
+    for (const id of ['#ago', '#aswitch']) {
       const button = $(id);
       if (button) button.disabled = busy;
     }
-  };
-  if ($('#agoogle')) $('#agoogle').onclick = async () => {
-    const redirectTo = new URL(window.location.pathname, window.location.origin).href;
-    setAuthBusy(true);
-    try { await api.auth.signInWithGoogle(redirectTo); }
-    catch (e) { showAuth(mode, 'No se pudo continuar con Google. ' + e.message); }
   };
   $('#access').onsubmit = async event => {
     event.preventDefault();
@@ -288,7 +282,7 @@ function summary() {
   const all = S.products, toBuy = listItems().length;
   $('#s1').textContent = toBuy;
   $('#s2').textContent = all.filter(p => p.stock > 0).length;
-  $('#s3').textContent = all.filter(isLow).length;
+  $('#s3').textContent = all.filter(isEmpty).length;
   $('#pb').style.width = all.length ? Math.round(100 * (all.length - toBuy) / all.length) + '%' : '0';
   $('#sw').style.display = S.tab === 'pantry' ? 'block' : 'none';
 }
@@ -322,7 +316,7 @@ function listHTML() {
       return `<div class="item" style="animation-delay:${i * .04}s" data-id="${p.id}">
         ${thumb(p)}
         <div class="info"><b>${esc(p.name)}</b><span>Tienes ${p.stock} · objetivo ${p.min_qty} ${esc(p.unit)}${p.list_auto ? '' : ' · añadido a mano'}</span>${w ? `<small class="where">${w}</small>` : ''}</div>
-        <div class="step"><button data-a="bm" aria-label="Menos">−</button><span>${q}</span><button data-a="bp" aria-label="Más">+</button></div>
+        <div class="step"><button data-a="bm" aria-label="Menos">−</button><span aria-live="polite">${q}</span><button data-a="bp" aria-label="Más">+</button></div>
         ${p.list_auto ? '' : '<button class="x" data-a="rm" aria-label="Quitar de la lista">✕</button>'}
         <button class="chk" data-a="buy" aria-label="Comprado">✓</button></div>`;
     }).join('')).join('');
@@ -330,9 +324,9 @@ function listHTML() {
 // ----- despensa por ubicaciones -----
 const pct = p => p.min_qty ? Math.min(100, Math.round(100 * p.stock / p.min_qty)) : 100;
 function metaHTML(p, lid) {
-  const st = p.stock_status, w = whereText(p, lid);
+  const w = whereText(p, lid);
   return `Total ${p.stock} · mín. ${p.min_qty} ${esc(p.unit)} ` +
-    (st === 'low' ? '<span class="pill low">Stock bajo</span> ' : st === 'out' ? '<span class="pill low">Agotado</span> ' : '') +
+    (p.stock === 0 ? '<span class="pill low">Agotado</span> ' : '') +
     (p.list_quantity != null ? '<span class="pill">En lista</span>' : '') +
     (w ? `<small class="where">También en: ${w}</small>` : '');
 }
@@ -341,7 +335,7 @@ function pantryRow(p, l, i) {
   return `<div class="item" style="animation-delay:${Math.min(i, 12) * .03}s" data-id="${p.id}" data-loc="${l.id}">
     ${thumb(p, 'data-a="edit" style="cursor:pointer"')}
     <div class="info" tabindex="0" role="button" data-a="edit" style="cursor:pointer"><b>${esc(p.name)}</b><span class="meta">${metaHTML(p, l.id)}</span>
-      <div class="pbar"><i class="${isLow(p) ? 'low' : ''}" style="width:${pct(p)}%"></i></div></div>
+      <div class="pbar"><i class="${isEmpty(p) ? 'low' : ''}" style="width:${pct(p)}%"></i></div></div>
     <div class="step"><button data-a="sm" aria-label="Quitar uno">−</button><span class="q">${qtyAt(p, l.id)}</span><button data-a="sp" aria-label="Añadir uno">+</button></div></div>`;
 }
 function pantryHTML() {
@@ -381,7 +375,7 @@ function patch(pid, lid) {
     const q = r.querySelector('.q'), v = String(qtyAt(p, r.dataset.loc));
     if (q.textContent !== v) { q.textContent = v; q.classList.remove('bump'); void q.offsetWidth; q.classList.add('bump'); }
     r.querySelector('.meta').innerHTML = metaHTML(p, r.dataset.loc);
-    const b = r.querySelector('.pbar i'); b.style.width = pct(p) + '%'; b.classList.toggle('low', isLow(p));
+    const b = r.querySelector('.pbar i'); b.style.width = pct(p) + '%'; b.classList.toggle('low', isEmpty(p));
   });
   return true;
 }
@@ -412,7 +406,7 @@ function familyHTML() {
   ${S.activity.length ? S.activity.map(a => `<div class="chip"><div style="flex:1"><span>${esc(actText(a))}</span><br><span style="color:var(--mut);font-size:12px">${fmtDate(a.created_at)}</span></div></div>`).join('')
     : '<div class="empty">Sin actividad</div>'}
   <button class="btn sec" id="editme" style="margin-top:16px">Mi perfil</button>
-  <button class="btn sec" id="thm">Cambiar tema</button>`;
+  <button class="btn sec" id="settings">Ajustes y ayuda</button>`;
 }
 
 // ---------- hojas: producto, ubicaciones y perfil ----------
@@ -453,7 +447,7 @@ function productSheet(id, presetLoc) {
       <div><label>Unidad</label><select id="pu">${['ud', 'kg', 'L', 'pack', 'botella', 'lata'].map(u => `<option ${u === p.unit ? 'selected' : ''}>${u}</option>`).join('')}</select></div></div>
     <div class="row"><div><label>Mínimo familiar deseado</label><input id="pm" type="number" min="0" value="${p.min_qty}" inputmode="numeric"></div>
       <div><label>Ubicación habitual</label><select id="pdl">${locOptions(p.default_location_id || dflt?.id)}</select></div></div>
-    <small class="where" style="margin:-4px 0 10px;display:block">El mínimo cuenta el total de todas las ubicaciones. La ubicación habitual es donde se guardan las compras.</small>
+    <small class="where" style="margin:-4px 0 10px;display:block">Si el total de todas las ubicaciones baja de este mínimo, lo que falta pasa a la lista. Usa 0 para desactivar la reposición automática. La ubicación habitual es donde se guardan las compras.</small>
     ${stockBlock}
     <label class="chk-row"><input type="checkbox" id="pmn" style="width:auto" ${p.list_quantity != null && !p.list_auto ? 'checked' : ''}> Añadir ya a la lista de la compra</label>
     <button class="btn" id="ok">${id ? 'Guardar' : 'Añadir'}</button>
@@ -671,7 +665,7 @@ function profileSheet() {
     <label>Color</label><div class="emos" id="ac">${COLS.map(c => `<button data-c="${c}" class="${c === col ? 'on' : ''}" style="background:${c}"></button>`).join('')}</div>
     <button class="btn" id="ok">Guardar</button>
     <button class="btn sec" id="cx">Cancelar</button>
-    ${canChangePassword() ? '<button class="btn sec" id="change-password">Cambiar contraseña</button>' : '<p class="sub">Si entras con Google, gestiona tu contraseña desde tu cuenta de Google.</p>'}
+    ${canChangePassword() ? '<button class="btn sec" id="change-password">Cambiar contraseña</button>' : ''}
     <button class="btn del" id="lo">Cerrar sesión</button>`);
   $('#ae').onclick = e => { const b = e.target.closest('button'); if (!b) return; emo = b.dataset.e; document.querySelectorAll('#ae button').forEach(x => x.classList.toggle('on', x === b)); };
   $('#ac').onclick = e => { const b = e.target.closest('button'); if (!b) return; col = b.dataset.c; document.querySelectorAll('#ac button').forEach(x => x.classList.toggle('on', x === b)); };
@@ -686,14 +680,58 @@ function profileSheet() {
   };
 }
 
+function preference(key, value) {
+  try {
+    if (value === undefined) return window.localStorage.getItem('cestika:' + key);
+    window.localStorage.setItem('cestika:' + key, value);
+  } catch { if (value !== undefined) toast('No se pudo guardar en este dispositivo'); }
+}
+
+function settings() {
+  open(`<h2>Ajustes y ayuda</h2><p class="sub">Preferencias de este dispositivo</p>
+    <label>Apariencia</label><select id="appearance">
+    <option value="">Según el sistema</option><option value="light">Claro</option><option value="dark">Oscuro</option></select>
+    ${navigator.vibrate ? '<label class="chk-row"><input style="width:auto" type="checkbox" id="buzz"> Vibrar al ajustar la despensa</label>' : ''}
+    <button class="btn sec" id="guide">Ver tutorial</button>
+    <p class="sub"><a href="legal.html" target="_blank" rel="noopener">Condiciones y privacidad</a> · Cestika Alpha</p>
+    <button class="btn" id="done">Listo</button>`);
+  const theme = $('#appearance');
+  theme.value = preference('theme') || '';
+  theme.onchange = () => {
+    preference('theme', theme.value);
+    document.documentElement.dataset.theme = theme.value || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  };
+  if ($('#buzz')) {
+    $('#buzz').checked = preference('haptics') !== 'off';
+    $('#buzz').onchange = e => preference('haptics', e.target.checked ? 'on' : 'off');
+  }
+  $('#guide').onclick = () => guide();
+  $('#done').onclick = () => close();
+}
+
+function guide(step = 0) {
+  const steps = [
+    ['Añade tu primer producto', 'Pulsa + y escribe el nombre. Si tienes leche en casa, indica cuántas unidades quedan y dónde las guardas.'],
+    ['Elige cuándo reponer', 'Con un mínimo de 3 y una botella en casa, Cestika apunta 2 en la lista. Usa 0 si prefieres añadir ese producto a mano.'],
+    ['Marca tu compra', 'En Lista, ajusta la cantidad con − y +. Pulsa ✓ para guardar lo comprado en su ubicación habitual. En Despensa, resta lo que consumas.'],
+    ['Comparte con tu familia', 'En Familia encontrarás el código de invitación. Compártelo solo con quienes deban ver y editar la lista. En Ajustes y ayuda puedes repetir esta guía.']
+  ];
+  const last = step === steps.length - 1;
+  open(`<div class="hero">${mark()}</div><p class="sub">Primeros pasos · ${step + 1} de ${steps.length}</p>
+    <h2>${steps[step][0]}</h2><p class="sub">${steps[step][1]}</p>
+    <button class="btn" id="next">${last ? 'Empezar' : 'Siguiente'}</button>
+    ${step ? '<button class="btn sec" id="prev">Atrás</button>' : ''}
+    ${last ? '' : '<button class="btn sec" id="skip">Omitir tutorial</button>'}`);
+  const finish = () => { preference('guide-' + S.uid, 'seen'); close(); };
+  $('#next').onclick = last ? finish : () => guide(step + 1);
+  if (step) $('#prev').onclick = () => guide(step - 1);
+  if (!last) $('#skip').onclick = finish;
+}
+
 // ---------- eventos ----------
 async function onMainClick(e) {
   if (e.target.id === 'editme') return profileSheet();
-  if (e.target.id === 'thm') {
-    const r = document.documentElement;
-    const dark = r.dataset.theme === 'dark' || (!r.dataset.theme && matchMedia('(prefers-color-scheme:dark)').matches);
-    r.dataset.theme = dark ? 'light' : 'dark'; try { window.localStorage.setItem('cestika:theme', r.dataset.theme); } catch {} return;
-  }
+  if (e.target.id === 'settings') return settings();
   if (e.target.id === 'copyc') {
     return navigator.clipboard.writeText(S.family?.invite_code || '')
       .then(() => toast('Código copiado')).catch(() => toast('No se pudo copiar'));
@@ -711,16 +749,26 @@ async function onMainClick(e) {
   const it = b.closest('.item'); if (!it) return;
   const p = prod(it.dataset.id); if (!p) return;
   if (a === 'edit') return productSheet(p.id);
-  if (a === 'bp' || a === 'bm') { S.buyQ[p.id] = Math.max(1, (S.buyQ[p.id] ?? p.list_quantity) + (a === 'bp' ? 1 : -1)); return render(); }
+  if (a === 'bp' || a === 'bm') {
+    S.buyQ[p.id] = Math.max(1, (S.buyQ[p.id] ?? p.list_quantity) + (a === 'bp' ? 1 : -1));
+    it.querySelector('.step span').textContent = S.buyQ[p.id];
+    return;
+  }
   // +/− de la despensa: cambio inmediato, sin releer nada (ver js/stock.js)
-  if (a === 'sp' || a === 'sm') { navigator.vibrate?.(8); sync.bump(p.id, it.dataset.loc, a === 'sp' ? 1 : -1); return; }
+  if (a === 'sp' || a === 'sm') { if (preference('haptics') !== 'off') navigator.vibrate?.(8); sync.bump(p.id, it.dataset.loc, a === 'sp' ? 1 : -1); return; }
   if (a === 'rm') return run(() => api.removeFromList(p.id), 'Quitado de la lista', ['products', 'activity']);
   if (a === 'buy') {
     const q = S.buyQ[p.id] ?? p.list_quantity;
+    it.querySelectorAll('button').forEach(button => button.disabled = true);
     burst(b); it.classList.add('out');
     setTimeout(() => {
       delete S.buyQ[p.id];
-      run(() => api.buyProduct(p.id, q), `${p.emoji} ${p.name} comprado (+${q})`, ['products', 'history', 'activity']).then(ok => ok && logoPop());
+      run(() => api.buyProduct(p.id, q), `${p.emoji} ${p.name} comprado (+${q})`, ['products', 'history', 'activity']).then(ok => {
+        if (ok) return logoPop();
+        it.classList.remove('out');
+        S.buyQ[p.id] = q;
+        it.querySelectorAll('button').forEach(button => button.disabled = false);
+      });
     }, 280);
   }
 }

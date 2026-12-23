@@ -1,6 +1,6 @@
 // Capa de datos: toda la comunicación con Supabase pasa por aquí.
 // La interfaz (app.js) no conoce tablas ni RPC, solo estas funciones.
-import { supabase, googleAuthEnabled } from './supabase.js';
+import { supabase } from './supabase.js';
 
 export class AppError extends Error {}
 
@@ -32,11 +32,6 @@ export const auth = {
   },
   async signIn(email, password) {
     unwrap(await supabase.auth.signInWithPassword({ email, password }));
-  },
-  googleEnabled: googleAuthEnabled,
-  async signInWithGoogle(redirectTo) {
-    if (!googleAuthEnabled) throw new AppError('El inicio de sesión con Google aún no está disponible.');
-    unwrap(await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } }));
   },
   async changePassword(expectedUserId, currentPassword, newPassword) {
     if (!currentPassword || newPassword.length < 12 || currentPassword === newPassword) {

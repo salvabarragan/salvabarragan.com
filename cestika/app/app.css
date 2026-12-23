@@ -54,4 +54,4 @@ nav svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap
 /* Seguridad de la cuenta */
 .account-password label{font-size:14px}.account-password input{margin-bottom:12px}
 .account-message{margin:8px 0;color:var(--warn);font-size:14px}.account-message:empty{display:none}
-.btn.google{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.sheet .sub a{color:var(--ink);text-underline-offset:3px}.sheet #guide{margin:16px 0}.sheet #appearance{margin-bottom:16px}
