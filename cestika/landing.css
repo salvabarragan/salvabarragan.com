@@ -40,3 +40,34 @@ header .cv.logo{width:138px;margin-left:0}
 nav .button{padding:12px 9px}
 }
 @media(max-width:360px){header{flex-wrap:wrap}.row{font-size:13px;gap:6px}figcaption{font-size:11px}}
+
+.how{display:inline-block;margin:12px 0;padding:6px 12px;text-decoration:underline;text-underline-offset:4px}
+#instalar{scroll-margin-top:16px;margin-top:72px;padding:48px 0;border-block:1px solid var(--line);display:grid;grid-template-columns:4fr 5fr;gap:7%}
+.app-icon{display:block;border:1px solid var(--line);border-radius:18px}
+#instalar h2{margin:18px 0 0}
+#instalar p{margin:14px 0 22px;max-width:38ch}
+#new-tab{margin-top:12px;max-width:36ch;font-size:14px}
+.devices details{border-bottom:1px solid var(--line)}
+.devices summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;padding:18px 0;list-style:none;font:650 18px var(--ck-heading-font)}
+.devices summary::-webkit-details-marker{display:none}
+.devices summary::after{content:"";width:9px;height:9px;border:solid var(--pri);border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:8px}
+.devices [open] summary::after{transform:rotate(225deg)}
+.devices [open] summary{color:var(--pri)}
+.devices ol{padding:0 0 0 1.6em;margin:0 0 22px}
+.devices li{padding-left:6px;margin:12px 0}
+.devices li::marker{font-weight:750;color:var(--pri)}
+.devices strong{font:650 1em var(--ck-body-font)}
+.devices svg{width:1.35em;vertical-align:-.25em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;padding:0}
+#instalar .devices p{max-width:none;font-size:14px;margin:20px 0 0}
+:focus-visible{outline:3px solid var(--pri);outline-offset:4px}
+@media(max-width:850px){
+  #instalar{grid-template-columns:1fr;gap:16px;margin-top:46px;padding:32px 0}
+  nav .button{display:none}
+  nav a{padding:12px 2px}
+  .how{padding-left:0;margin-left:10px}
+}
+@media(max-width:480px){
+  .how{display:block;width:fit-content;margin:10px 0 0}
+  header .cv.logo{width:124px}
+  h1{font-size:clamp(42px,12vw,54px)}
+}

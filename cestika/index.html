@@ -12,15 +12,15 @@
 <link rel="canonical" href="https://salvabarragan.com/cestika/">
 <link rel="icon" href="app/icons/alpha-favicon.svg">
 <script src="app/theme.js"></script>
-<link rel="stylesheet" href="app/tokens.css"><link rel="stylesheet" href="app/brand.css"><link rel="stylesheet" href="landing.css">
+<link rel="stylesheet" href="app/tokens.css"><link rel="stylesheet" href="app/brand.css"><link rel="stylesheet" href="landing.css?v=install1">
 </head><body>
 <header><span class="cv logo"><img src="app/logos/logo.svg" alt="Cestika"><img src="app/logos/logo-dark.svg" alt="Cestika"></span>
-<nav><a href="#funciones">Funciones</a><a href="app/">Iniciar sesión</a><a class="button" href="app/?registro">Empezar</a></nav></header>
+<nav><a href="#funciones">Funciones</a><a href="#instalar">Instalar</a><a href="app/">Iniciar sesión</a><a class="button" href="app/?registro">Empezar</a></nav></header>
 <main>
 <section class="hero">
 <div><h1>Tu hogar,<br><em>en orden.</em></h1>
 <p>Organiza la compra, controla las existencias y comparte la despensa con toda tu familia desde un único lugar.</p>
-<a class="button" href="app/?registro">Crear mi cuenta <span aria-hidden="true">→</span></a></div>
+<a class="button" href="app/?registro">Crear mi cuenta <span aria-hidden="true">→</span></a> <a class="how" href="#instalar">Cómo instalar Cestika</a></div>
 <figure aria-label="Ejemplo de una despensa familiar">
 <div class="sample">
 <div class="row"><strong>Despensa</strong><span class="tag">Casa</span></div>
@@ -38,6 +38,48 @@
 <article><h3>Reposición automática</h3>Fija un mínimo por producto. Si el total baja de ese nivel, Cestika añade lo que falta a la lista.</article>
 <article><h3>Sincronización familiar</h3>Invita a tu familia con un código y compartid los cambios en tiempo real.</article>
 </div></section>
+<section id="instalar" aria-labelledby="install-title">
+  <div>
+    <img class="app-icon" src="app/icons/alpha-icon-192.png" width="72" height="72" alt="">
+    <h2 id="install-title">Cómo instalar Cestika</h2>
+    <p>Abre la lista con un toque desde tu pantalla de inicio. Solo necesitas el navegador.</p>
+    <a class="button" href="app/" target="_blank" rel="noopener" aria-describedby="new-tab">Abrir Cestika <span aria-hidden="true">↗</span></a>
+    <small id="new-tab">Se abre en otra pestaña para que puedas volver a esta guía.</small>
+  </div>
+  <div class="devices">
+    <details name="device" id="ios">
+      <summary>iPhone o iPad</summary>
+      <ol>
+        <li>En <strong>Safari</strong>, pulsa el botón «Abrir Cestika» de esta guía.</li>
+        <li>En la nueva pestaña, toca <strong>Compartir</strong> <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v12h16V10h-3"/></svg>. Si no lo ves, abre el menú de la página.</li>
+        <li>Desliza el menú hacia arriba y elige <strong>Añadir a pantalla de inicio</strong>. Si aparece «Abrir como app web», déjalo activado. Pulsa <strong>Añadir</strong>.</li>
+      </ol>
+    </details>
+    <details name="device" id="android">
+      <summary>Android</summary>
+      <ol>
+        <li>En <strong>Chrome</strong>, pulsa «Abrir Cestika» en esta guía.</li>
+        <li>En la nueva pestaña, toca los tres puntos <strong>⋮</strong> de la barra de direcciones.</li>
+        <li>Elige <strong>Instalar aplicación</strong> y confirma con <strong>Instalar</strong>. Según tu versión, puede estar dentro de «Añadir a pantalla de inicio» o «Instalar y crear acceso directo».</li>
+      </ol>
+    </details>
+    <details name="device" id="desktop">
+      <summary>Ordenador</summary>
+      <ol>
+        <li>En <strong>Chrome</strong>, haz clic en «Abrir Cestika» en esta guía.</li>
+        <li>En la nueva pestaña, busca el icono de <strong>Instalar</strong> a la derecha de la dirección. Si no aparece, abre <strong>⋮</strong> y elige «Enviar, guardar y compartir» y después «Instalar página como aplicación».</li>
+        <li>Confirma con <strong>Instalar</strong>. La próxima vez, busca Cestika entre tus aplicaciones.</li>
+      </ol>
+    </details>
+    <p>¿Abriste el enlace desde WhatsApp o Instagram? Usa el menú de esa ventana para abrirlo en Safari o Chrome.</p>
+  </div>
+</section>
+<script>
+  const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const device = appleMobile ? 'ios' : /Android/.test(navigator.userAgent) ? 'android' : 'desktop';
+  document.getElementById(device).open = true;
+</script>
 <section class="end"><h2>¿Qué falta en casa?</h2><a class="button" href="app/">Abrir Cestika →</a></section>
 </main><footer>Cestika · Salva Barragán <a href="https://salvabarragan.com/">Portfolio de Salva Barragán</a> · <a href="app/legal.html">Condiciones y privacidad</a></footer>
 </body></html>
