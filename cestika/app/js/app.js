@@ -7,7 +7,14 @@ import { mark } from './logo.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const EMOS = ['🛒','🥛','🥚','🍞','🍚','🍝','🍅','🍗','🥩','🐟','🍎','🧀','🥣','🫒','💧','☕','🥔','🧻','🧼','🍪'];
+const release = {
+  version: 'Alpha 0.1',
+  changes: [
+    ['Fotos y emojis', 'Toca la imagen del producto para elegir una foto o cualquier emoji de tu teclado.'],
+    ['Tu perfil', 'Toca tu avatar para encontrar los ajustes y volver a ver el tutorial.'],
+    ['Compra más rápida', 'Ajusta las cantidades sin perder tu sitio en la lista.']
+  ]
+};
 const AVS = ['🦊','🐼','🦁','🐸','🐵','🦄','🐙','🐯','🐨','🐧'];
 const COLS = ['#f7c59f','#b8e0d2','#cdb4db','#ffd6a5','#a0c4ff','#fdffb6','#ffc6ff','#caffbf'];
 const STORES = ['Mercadona', 'Carrefour', 'Dia', 'Lidl', 'Alcampo'];
@@ -55,7 +62,13 @@ function actText(a) {
 }
 
 // ---------- ventanas emergentes ----------
+let previewURL;
+function clearPreview() {
+  if (previewURL) URL.revokeObjectURL(previewURL);
+  previewURL = null;
+}
 function open(html, { lock = false } = {}) {
+  clearPreview();
   $('#sheet').innerHTML = html; $('#sheet').onclick = null; lockOverlay = lock; $('#ov').classList.add('on');
   document.querySelectorAll('.app, nav, #fab').forEach(el => el.inert = true);
   $('#sheet').querySelectorAll('label').forEach(label => {
@@ -66,6 +79,7 @@ function open(html, { lock = false } = {}) {
 }
 function close(force = false) {
   if (lockOverlay && !force) return;
+  clearPreview();
   document.querySelectorAll('.app, nav, #fab').forEach(el => el.inert = false);
   lockOverlay = false; $('#ov').classList.remove('on');
 }
@@ -179,7 +193,10 @@ async function loadUserContext() {
   unsubRealtime?.(); subscribed = false;
   unsubRealtime = api.subscribeFamily(S.familyId, onRealtime);
   await refresh();
-  if (S.loaded && !$('#ov').classList.contains('on') && !preference('guide-' + S.uid)) guide();
+  if (S.loaded && !$('#ov').classList.contains('on')) {
+    if (preference('release-' + S.uid) !== release.version) showRelease(true);
+    else if (!preference('guide-' + S.uid)) guide();
+  }
 
 }
 function teardown() {
@@ -196,7 +213,7 @@ function showAuth(mode = 'login', msg = '') {
   const reg = mode === 'register';
   open(`<form id="access"><div class="hero">${mark()}</div>
     <h2>${reg ? 'Crear cuenta en Cestika' : 'Entrar en Cestika'}</h2>
-    <p class="sub">${reg ? 'Cada persona tiene su propia cuenta.' : 'Tu hogar, en orden.'}</p>
+    <p class="sub">${reg ? 'Alpha 0.1 · Por ahora, el registro está limitado al equipo de pruebas de Cestika.' : 'Tu hogar, en orden.'}</p>
     ${msg ? `<div class="note">${esc(msg)}</div>` : ''}
     ${reg ? '<label>Tu nombre</label><input id="an" maxlength="40" placeholder="Ej. Mamá" style="margin-bottom:10px">' : ''}
     <label>Email</label><input id="ae" type="email" autocomplete="email" style="margin-bottom:10px">
@@ -265,7 +282,7 @@ function showOnboarding(msg = '') {
 // ---------- render ----------
 function paintHeader() {
   const b = $('#me'), pr = S.profile;
-  if (pr) { b.textContent = pr.avatar_emoji; b.style.background = pr.color; $('#sub').textContent = 'Hola, ' + pr.display_name + ' 👋'; }
+  if (pr) { b.textContent = pr.avatar_emoji; b.style.background = pr.color; b.setAttribute('aria-label', 'Perfil y ajustes de ' + pr.display_name); }
 }
 function summary() {
   const all = S.products, toBuy = listItems().length;
@@ -278,8 +295,7 @@ function summary() {
 function render() {
   if (!S.loaded) return;
   summary();
-  // Añadir productos está disponible en las tres pestañas.
-  $('#fab').style.display = 'block';
+  $('#fab').hidden = S.tab === 'fam';
   $('#main').innerHTML = S.tab === 'list' ? listHTML() : S.tab === 'pantry' ? pantryHTML() : familyHTML();
   hydrate($('#main'));
 }
@@ -395,7 +411,7 @@ function familyHTML() {
   ${S.activity.length ? S.activity.map(a => `<div class="chip"><div style="flex:1"><span>${esc(actText(a))}</span><br><span style="color:var(--mut);font-size:12px">${fmtDate(a.created_at)}</span></div></div>`).join('')
     : '<div class="empty">Sin actividad</div>'}
   <button class="btn sec" id="editme" style="margin-top:16px">Mi perfil</button>
-  <button class="btn sec" id="settings">Ajustes y ayuda</button>`;
+`;
 }
 
 // ---------- hojas: producto, ubicaciones y perfil ----------
@@ -426,11 +442,19 @@ function productSheet(id, presetLoc) {
         <div><label>Cantidad que hay</label><input id="pk" type="number" min="0" value="0" inputmode="numeric"></div></div>`;
   open(`<h2>${id ? 'Editar producto' : 'Nuevo producto'}</h2>
     <label>Nombre</label><input id="pn" value="${esc(p.name)}" placeholder="Ej. Leche entera" autocomplete="off" style="margin-bottom:10px">
-    <div class="photo"><div class="pv emo" id="pv" ${p.image_path ? `data-img="${esc(p.image_path)}"` : ''}>${esc(emo)}</div>
-      <div class="pbtns"><button class="mini" id="pcam">${hadPhoto ? 'Cambiar foto' : 'Añadir foto'}</button><button class="mini" id="pdel" style="display:${hadPhoto ? 'inline-block' : 'none'}">Quitar foto</button>
-      <small class="where">Se reduce automáticamente. Solo la ve tu familia.</small></div>
-      <input type="file" id="pf" accept="image/*" hidden></div>
-    <div class="emos" id="emos">${EMOS.map(e => `<button data-e="${e}" class="${e === emo ? 'on' : ''}">${e}</button>`).join('')}</div>
+    <button class="photo media-trigger" id="media" aria-expanded="false" aria-controls="choices">
+      <span class="pv emo" id="pv" ${hadPhoto ? `data-img="${esc(p.image_path)}"` : ''}>${esc(emo)}</span>
+      <span>Foto o emoji<small class="where">Toca para cambiar</small></span>
+    </button>
+    <div id="choices" hidden>
+      <div class="row"><button id="pcam" class="mini">Foto</button><button id="pemoji" class="mini">Emoji</button></div>
+      <input type="file" id="pf" accept="image/*" hidden>
+      <div id="emoji-panel" hidden>
+        <label for="custom-emoji">Escribe o pega un emoji de tu teclado</label>
+        <div class="row"><input autocomplete="off" id="custom-emoji" placeholder="🥑"><button class="mini" id="apply-emoji">Usar emoji</button></div>
+      </div>
+      <button class="mini" id="pdel" ${hadPhoto ? '' : 'hidden'}>Quitar foto</button>
+    </div>
     <div class="row"><div><label>Supermercado</label><input id="ps" value="${esc(p.supermarket || STORES[0])}" list="sl">
       <datalist id="sl">${supers.map(s => `<option value="${esc(s)}">`).join('')}</datalist></div>
       <div><label>Unidad</label><select id="pu">${['ud', 'kg', 'L', 'pack', 'botella', 'lata'].map(u => `<option ${u === p.unit ? 'selected' : ''}>${u}</option>`).join('')}</select></div></div>
@@ -445,26 +469,60 @@ function productSheet(id, presetLoc) {
   $('#pn').oninput = e => {
     if (touched) return;
     emo = guess(e.target.value); paintPreview();
-    document.querySelectorAll('#emos button').forEach(b => b.classList.toggle('on', b.dataset.e === emo));
   };
-  function paintPreview() {
-    const pv = $('#pv'); pv.classList.remove('has-img'); pv.removeAttribute('data-img-done');
-    if (photo && photo !== 'remove') { pv.innerHTML = `${esc(emo)}<img alt="" src="${photo.url}">`; pv.classList.add('has-img'); }
-    else if (photo === 'remove' || !p.image_path) pv.textContent = emo;
-    else { pv.textContent = emo; hydrate($('#sheet')); }
+  const chooser = $('#choices'), input = $('#custom-emoji'), trigger = $('#media'), file = $('#pf');
+  function toggleMedia(show) {
+    chooser.hidden = !show;
+    trigger.setAttribute('aria-expanded', String(show));
+    if (!show) { $('#emoji-panel').hidden = true; trigger.focus(); }
   }
-  $('#emos').onclick = e => {
-    const b = e.target.closest('button'); if (!b) return;
-    emo = b.dataset.e; touched = true; paintPreview();
-    document.querySelectorAll('#emos button').forEach(x => x.classList.toggle('on', x === b));
+  trigger.onclick = () => toggleMedia(chooser.hidden);
+  function paintPreview() {
+    const pv = $('#pv');
+    pv.classList.remove('has-img');
+    pv.removeAttribute('data-img');
+    pv.textContent = emo;
+    if (photo?.url) {
+      const img = document.createElement('img');
+      img.alt = ''; img.src = photo.url; pv.append(img); pv.classList.add('has-img');
+    }
+    $('#pdel').hidden = !photo?.url;
+  }
+  if (hadPhoto) hydrate($('#sheet'));
+  $('#pemoji').onclick = () => {
+    $('#emoji-panel').hidden = false;
+    input.focus(); input.select();
   };
-  $('#pcam').onclick = () => $('#pf').click();
-  $('#pf').onchange = async e => {
-    const f = e.target.files[0]; if (!f) return;
-    try { const blob = await shrink(f); photo = { blob, url: URL.createObjectURL(blob) }; $('#pdel').style.display = 'inline-block'; paintPreview(); }
-    catch (err) { toast(err.message || 'No se pudo usar esa imagen'); }
+  function applyEmoji() {
+    const value = input.value.trim();
+    const single = Intl.Segmenter ? [...new Intl.Segmenter().segment(value)].length === 1 :
+      /^(?:\p{Regional_Indicator}{2}|[0-9#*]\uFE0F?\u20E3|\p{Extended_Pictographic}[\uFE0F\p{Emoji_Modifier}]*(?:\u200D\p{Extended_Pictographic}[\uFE0F\p{Emoji_Modifier}]*)*)$/u.test(value);
+    if (!single || !/[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\u20E3]/u.test(value)) {
+      toast('Elige un solo emoji'); input.focus(); return false;
+    }
+    clearPreview(); emo = value; touched = true; photo = hadPhoto ? 'remove' : null;
+    paintPreview(); toggleMedia(false); return true;
+  }
+  $('#apply-emoji').onclick = applyEmoji;
+  input.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) applyEmoji(); };
+  $('#pcam').onclick = () => file.click();
+  file.onchange = async () => {
+    const f = file.files[0]; if (!f) return;
+    file.value = '';
+    const save = $('#ok'); save.disabled = true;
+    try {
+      const blob = await shrink(f);
+      if (!file.isConnected) return;
+      clearPreview(); previewURL = URL.createObjectURL(blob);
+      photo = {blob, url: previewURL}; touched = true; input.value = '';
+      paintPreview(); toggleMedia(false);
+    } catch (err) { toast(err.message || 'No se pudo usar esa imagen'); }
+    finally { save.disabled = false; }
   };
-  $('#pdel').onclick = () => { photo = 'remove'; $('#pdel').style.display = 'none'; paintPreview(); };
+  $('#pdel').onclick = () => {
+    clearPreview(); photo = hadPhoto ? 'remove' : null;
+    paintPreview(); toggleMedia(false);
+  };
   $('#cx').onclick = () => close();
   document.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => moveSheet(id, b.dataset.mv));
   if (id) {
@@ -475,6 +533,7 @@ function productSheet(id, presetLoc) {
     };
   }
   $('#ok').onclick = async () => {
+    if (!chooser.hidden && !$('#emoji-panel').hidden && input.value.trim() && !applyEmoji()) return;
     const name = $('#pn').value.trim();
     if (!name) return $('#pn').focus();
     const data = {
@@ -648,7 +707,7 @@ function passwordSheet(back = profileSheet) {
 function profileSheet() {
   const pr = S.profile || { display_name: '', avatar_emoji: AVS[0], color: COLS[0] };
   let emo = pr.avatar_emoji, col = pr.color;
-  open(`<h2>Mi perfil</h2>
+  open(`<div class="profile-head"><h2>Mi perfil</h2><button class="mini" id="settings">Ajustes y ayuda</button></div>
     <label>Tu nombre</label><input id="mn" value="${esc(pr.display_name)}" maxlength="40" style="margin-bottom:12px">
     <label>Avatar</label><div class="emos" id="ae">${AVS.map(e => `<button data-e="${e}" class="${e === emo ? 'on' : ''}">${e}</button>`).join('')}</div>
     <label>Color</label><div class="emos" id="ac">${COLS.map(c => `<button data-c="${c}" class="${c === col ? 'on' : ''}" style="background:${c}"></button>`).join('')}</div>
@@ -656,6 +715,7 @@ function profileSheet() {
     <button class="btn sec" id="cx">Cancelar</button>
     ${canChangePassword() ? '<button class="btn sec" id="change-password">Cambiar contraseña</button>' : ''}
     <button class="btn del" id="lo">Cerrar sesión</button>`);
+  $('#settings').onclick = settings;
   $('#ae').onclick = e => { const b = e.target.closest('button'); if (!b) return; emo = b.dataset.e; document.querySelectorAll('#ae button').forEach(x => x.classList.toggle('on', x === b)); };
   $('#ac').onclick = e => { const b = e.target.closest('button'); if (!b) return; col = b.dataset.c; document.querySelectorAll('#ac button').forEach(x => x.classList.toggle('on', x === b)); };
   $('#cx').onclick = () => close();
@@ -676,13 +736,27 @@ function preference(key, value) {
   } catch { if (value !== undefined) toast('No se pudo guardar en este dispositivo'); }
 }
 
+function showRelease(automatic = false) {
+  const first = automatic && !preference('guide-' + S.uid);
+  open(`<div class="release-head">${mark('symbol')}<span>${release.version}</span></div>
+    <h2>Novedades de Cestika</h2>
+    <ul class="release-notes">${release.changes.map(([title, detail]) =>
+      `<li><b>${esc(title)}</b><p>${esc(detail)}</p></li>`).join('')}</ul>
+    <button class="btn" id="release-ok">${first ? 'Ver tutorial' : 'Entendido'}</button>
+    ${first ? '<button class="btn sec" id="release-skip">Ir a la app</button>' : ''}`);
+  if (automatic) preference('release-' + S.uid, release.version);
+  $('#release-ok').onclick = () => first ? guide() : automatic ? close() : settings();
+  if (first) $('#release-skip').onclick = () => { preference('guide-' + S.uid, 'seen'); close(); };
+}
+
 function settings() {
   open(`<h2>Ajustes y ayuda</h2><p class="sub">Preferencias de este dispositivo</p>
     <label>Apariencia</label><select id="appearance">
     <option value="">Según el sistema</option><option value="light">Claro</option><option value="dark">Oscuro</option></select>
     ${navigator.vibrate ? '<label class="chk-row"><input style="width:auto" type="checkbox" id="buzz"> Vibrar al ajustar la despensa</label>' : ''}
     <button class="btn sec" id="guide">Ver tutorial</button>
-    <p class="sub"><a href="legal.html" target="_blank" rel="noopener">Condiciones y privacidad</a> · Cestika Alpha</p>
+    <button class="btn sec" id="release">Novedades · ${release.version}</button>
+    <p class="legal-link"><a href="legal.html" target="_blank" rel="noopener">Condiciones y privacidad</a></p>
     <button class="btn" id="done">Listo</button>`);
   const theme = $('#appearance');
   theme.value = preference('theme') || '';
@@ -694,6 +768,7 @@ function settings() {
     $('#buzz').checked = preference('haptics') !== 'off';
     $('#buzz').onchange = e => preference('haptics', e.target.checked ? 'on' : 'off');
   }
+  $('#release').onclick = () => showRelease();
   $('#guide').onclick = () => guide();
   $('#done').onclick = () => close();
 }
@@ -735,7 +810,7 @@ function guide(step = 0) {
 // ---------- eventos ----------
 async function onMainClick(e) {
   if (e.target.id === 'editme') return profileSheet();
-  if (e.target.id === 'settings') return settings();
+
   if (e.target.id === 'copyc') {
     return navigator.clipboard.writeText(S.family?.invite_code || '')
       .then(() => toast('Código copiado')).catch(() => toast('No se pudo copiar'));
@@ -779,6 +854,9 @@ async function onMainClick(e) {
 
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   S.tab = b.dataset.t;
+  if (S.tab === 'fam' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    $('#main').animate?.([{opacity: 0, transform: 'translateY(10px)'}, {opacity: 1, transform: 'none'}], {duration: 240, easing: 'ease-out'});
+  }
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
   render();
   if (S.tab === 'fam' && S.dirty.size) scheduleReload();   // trae historial/actividad pendientes
@@ -801,6 +879,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>${extraCss}</style>`);
 
 // ---------- marca ----------
 $('#brand').innerHTML = mark();
+$('#sub').textContent = release.version;
 // La marca permanece estática al pulsarla.
 document.addEventListener('keydown', e => {
   if (e.target.matches?.('.info[data-a="edit"]') && ['Enter',' '].includes(e.key)) { e.preventDefault(); e.target.click(); }

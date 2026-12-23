@@ -1,12 +1,12 @@
 // Incrementar la versión al cambiar recursos del shell.
 const scope = self.registration.scope;
 const prefix = 'cestika:' + scope + ':';
-const version = prefix + '10';
+const version = prefix + '11';
 const files = ['./','index.html','legal.html','tokens.css','brand.css','app.css','theme.js','config.js','manifest.json',
-  'fonts/inter.woff2','fonts/sora.woff2',
+  'icons/alpha01-icon-192.png','icons/alpha01-icon-512.png','fonts/inter.woff2','fonts/sora.woff2',
   ...['app','data','stock','images','supabase','logo'].map(n => 'js/'+n+'.js'),
   ...['logo','logo-dark','symbol','symbol-dark'].map(n => 'logos/'+n+'.svg'),
-  ...['favicon.svg','favicon-32.png','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png'].map(n => 'icons/alpha-'+n)
+  ...['favicon.svg','favicon-32.png','icon-maskable-512.png','apple-touch-icon.png'].map(n => 'icons/alpha-'+n)
 ].map(path => new URL(path, scope).href);
 self.addEventListener('install', e => e.waitUntil((async () => {
   const cache = await caches.open(version);

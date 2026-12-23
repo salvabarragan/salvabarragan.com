@@ -39,7 +39,7 @@ export async function hydrate(root = document) {
     const hit = cache.get(h.dataset.img); if (!hit || !h.isConnected) continue;
     h.dataset.imgDone = '1';
     const img = new Image(); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.src = hit.url;
-    img.onload = () => { h.classList.add('has-img'); };
+    img.onload = () => { if (img.parentNode === h) h.classList.add('has-img'); };
     img.onerror = () => { img.remove(); h.classList.remove('has-img'); forget(h.dataset.img); };
     h.appendChild(img);
   }
