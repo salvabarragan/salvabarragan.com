@@ -35,6 +35,14 @@ const S = {
 let unsubRealtime = null, refreshTimer = null, lockOverlay = false, firstLoad = true, recoveryUid = null;
 let scrollBefore = 0, priorFocus = null;
 const GUIDE_VERSION = 'interactive-v1';
+let registrationRequested = new URLSearchParams(window.location.search).has('registro');
+function recoveryMarker(value) {
+  try {
+    if (value === undefined) return window.sessionStorage.getItem('cestika:recovery');
+    if (value === null) window.sessionStorage.removeItem('cestika:recovery');
+    else window.sessionStorage.setItem('cestika:recovery', value);
+  } catch {}
+}
 
 // ---------- utilidades ----------
 function hue(s) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
@@ -195,12 +203,13 @@ function onRealtime(table, payload) {
 
 async function handleSession(session, event) {
   const user = session?.user;
-  if (!user) { recoveryUid = null; teardown(); showAuth(window.location.search === '?registro' ? 'register' : 'login'); return; }
-  if (event === 'PASSWORD_RECOVERY') {
-    teardown(); recoveryUid = user.id; showRecovery(user.id); return;
+  if (!user) { recoveryUid = null; recoveryMarker(null); teardown(); const mode=registrationRequested?'register':'login'; registrationRequested=false; showAuth(mode); return; }
+  registrationRequested = false;
+  if (event === 'PASSWORD_RECOVERY' || (recoveryUid!==user.id && recoveryMarker()===user.id)) {
+    teardown(); recoveryUid = user.id; recoveryMarker(user.id); showRecovery(user.id); return;
   }
   if (recoveryUid === user.id) return;
-  recoveryUid = null;
+  recoveryUid = null; recoveryMarker(null);
   if (S.uid === user.id) { S.user = user; return; } // refresco de token o reautenticación
   S.uid = user.id; S.user = user;
   try { await loadUserContext(); }
@@ -208,14 +217,18 @@ async function handleSession(session, event) {
 }
 async function loadUserContext() {
   close(true);
-  S.profile = await api.getProfile(S.user.id);
-  const m = await api.getMembership(S.user.id);
+  const uid = S.uid;
+  const profile = await api.getProfile(uid);
+  if (uid!==S.uid) return; S.profile=profile;
+  const m = await api.getMembership(uid);
+  if (uid!==S.uid) return;
   if (!m) return showOnboarding();
   S.familyId = m.family_id; S.role = m.role;
   paintHeader();
   unsubRealtime?.(); subscribed = false;
   unsubRealtime = api.subscribeFamily(S.familyId, onRealtime);
   await refresh();
+  if (uid!==S.uid) return;
   if (S.loaded && !$('#ov').classList.contains('on')) {
     if (preference('release-' + S.uid) !== release.id) showRelease(true);
     else if (preference('guide-' + S.uid) !== GUIDE_VERSION) guide();
@@ -237,14 +250,14 @@ function teardown() {
 function passwordField(id, title, auto, min = 0) {
   return `<label for="${id}">${title}</label><div class="password-field">
     <input id="${id}" type="password" autocomplete="${auto}" ${min ? `minlength="${min}"` : ''} required>
-    <button class="mini reveal" type="button" data-reveal="${id}" aria-label="Mostrar ${title.toLowerCase()}" aria-pressed="false">Mostrar</button></div>`;
+    <button class="mini reveal" type="button" data-reveal="${id}" aria-label="Mostrar: ${title.toLowerCase()}" aria-pressed="false">Mostrar</button></div>`;
 }
 function wirePasswords() {
   $('#sheet').querySelectorAll('[data-reveal]').forEach(button => button.onclick = () => {
     const input = document.getElementById(button.dataset.reveal), visible = input.type === 'password';
     input.type = visible ? 'text' : 'password'; button.textContent = visible ? 'Ocultar' : 'Mostrar';
     button.setAttribute('aria-pressed', String(visible));
-    button.setAttribute('aria-label', `${visible ? 'Ocultar' : 'Mostrar'} ${input.labels[0].textContent.toLowerCase()}`);
+    button.setAttribute('aria-label', `${visible ? 'Ocultar' : 'Mostrar'}: ${input.labels[0].textContent.toLowerCase()}`);
   });
 }
 function showAuth(mode = 'login', msg = '', email = '') {
