@@ -9,15 +9,15 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const release = {
   version: 'Alpha 0.1',
+  id: 'alpha-0.1-final',
   changes: [
-    ['Fotos y emojis', 'Toca la imagen del producto para elegir una foto o cualquier emoji de tu teclado.'],
-    ['Tu perfil', 'Toca tu avatar para encontrar los ajustes y volver a ver el tutorial.'],
-    ['Compra más rápida', 'Ajusta las cantidades sin perder tu sitio en la lista.']
+    ['Tu cuenta', 'Puedes mostrar, recuperar y cambiar tu contraseña, y gestionar la eliminación de tu cuenta.'],
+    ['Supermercados', 'Edita o elimina los supermercados desde Familia sin borrar tus productos.'],
+    ['Aprende haciendo', 'Practica cómo crear un producto, reponerlo y marcarlo como comprado.']
   ]
 };
 const AVS = ['🦊','🐼','🦁','🐸','🐵','🦄','🐙','🐯','🐨','🐧'];
 const COLS = ['#f7c59f','#b8e0d2','#cdb4db','#ffd6a5','#a0c4ff','#fdffb6','#ffc6ff','#caffbf'];
-const STORES = ['Mercadona', 'Carrefour', 'Dia', 'Lidl', 'Alcampo'];
 const GUESS = [['leche','🥛'],['huevo','🥚'],['pan','🍞'],['arroz','🍚'],['pasta','🍝'],['macarr','🍝'],['espagu','🍝'],['tomate','🍅'],['pollo','🍗'],['carne','🥩'],['pescado','🐟'],['atún','🐟'],['manzana','🍎'],['plátano','🍌'],['naranja','🍊'],['limon','🍋'],['limón','🍋'],['queso','🧀'],['yogur','🥣'],['aceite','🫒'],['agua','💧'],['café','☕'],['cerveza','🍺'],['vino','🍷'],['patata','🥔'],['cebolla','🧅'],['zanahoria','🥕'],['lechuga','🥬'],['papel','🧻'],['jabón','🧼'],['detergente','🧴'],['champú','🧴'],['galleta','🍪'],['chocolate','🍫'],['azúcar','🧂'],['sal','🧂'],['jamón','🥓'],['helado','🍨'],['zumo','🧃'],['fruta','🍇'],['verdura','🥦'],['cereal','🥣']];
 const VERBS = {
   family_created: 'creó la familia', member_joined: 'se unió a la familia',
@@ -32,7 +32,9 @@ const S = {
   members: [], products: [], locations: [], supermarkets: [], history: [], activity: [],
   tab: 'list', loc: 'all', buyQ: {}, loaded: false, dirty: new Set()
 };
-let unsubRealtime = null, refreshTimer = null, lockOverlay = false, firstLoad = true;
+let unsubRealtime = null, refreshTimer = null, lockOverlay = false, firstLoad = true, recoveryUid = null;
+let scrollBefore = 0, priorFocus = null;
+const GUIDE_VERSION = 'interactive-v1';
 
 // ---------- utilidades ----------
 function hue(s) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
@@ -69,6 +71,11 @@ function clearPreview() {
 }
 function open(html, { lock = false } = {}) {
   clearPreview();
+  if (!$('#ov').classList.contains('on')) {
+    scrollBefore = window.scrollY; priorFocus = document.activeElement;
+    document.body.style.top = `-${scrollBefore}px`;
+    document.documentElement.classList.add('modal-open');
+  }
   $('#sheet').innerHTML = html; $('#sheet').onclick = null; lockOverlay = lock; $('#ov').classList.add('on');
   document.querySelectorAll('.app, nav, #fab').forEach(el => el.inert = true);
   $('#sheet').querySelectorAll('label').forEach(label => {
@@ -81,7 +88,12 @@ function close(force = false) {
   if (lockOverlay && !force) return;
   clearPreview();
   document.querySelectorAll('.app, nav, #fab').forEach(el => el.inert = false);
+  if (!$('#ov').classList.contains('on')) return;
   lockOverlay = false; $('#ov').classList.remove('on');
+  document.documentElement.classList.remove('modal-open'); document.body.style.top = '';
+  if (window.scrollY !== scrollBefore) window.scrollTo(0, scrollBefore);
+  if (priorFocus?.isConnected) priorFocus.focus({ preventScroll: true });
+  priorFocus = null;
 }
 
 // ---------- carga y sincronización ----------
@@ -114,10 +126,13 @@ async function run(fn, msg, kinds = ['products']) {
 // Recarga completa: solo al entrar y para recuperarse de errores.
 async function refresh() {
   if (!S.familyId) return;
+  const familyId=S.familyId, uid=S.uid;
   try {
-    const d = await api.loadFamily(S.familyId);
+    const d = await api.loadFamily(familyId);
+    if (uid!==S.uid || familyId!==S.familyId) return;
     Object.assign(S, { family: d.family, members: d.members, products: d.products, locations: d.locations,
       supermarkets: d.supermarkets, history: d.history, activity: d.activity, loaded: true });
+    S.role = S.members.find(m => m.user_id === S.uid)?.role || S.role;
     S.dirty.clear(); firstLoad = false; setNote(''); render();
   } catch (e) {
     if (firstLoad) $('#main').innerHTML = '';
@@ -133,12 +148,15 @@ async function flush() {
   kinds.forEach(k => S.dirty.delete(k));
   if (!kinds.length) return;
   try {
-    const out = await Promise.all(kinds.map(k => api.load(k, S.familyId)));
+    const uid=S.uid, familyId=S.familyId;
+    const out = await Promise.all(kinds.map(k => api.load(k, familyId)));
+    if (uid!==S.uid || familyId!==S.familyId) return;
     kinds.forEach((k, i) => {
       if (k === 'products') {   // lo que está en vuelo en pantalla no se pisa
         S.products = out[i].map(n => (sync.busyProduct(n.id) && prod(n.id)) || n);
       } else S[k] = out[i];
     });
+    if (kinds.includes('members')) S.role = S.members.find(m => m.user_id === S.uid)?.role || S.role;
     render();
   } catch (e) { kinds.forEach(k => S.dirty.add(k)); console.warn('Recarga parcial fallida:', e.message); }
 }
@@ -169,15 +187,20 @@ function onRealtime(table, payload) {
   }
   if (table === 'products') return scheduleReload('products', 'supermarkets');
   if (table === 'storage_locations') return scheduleReload('locations', 'products');
-  if (table === 'supermarkets') return scheduleReload('supermarkets');
+  if (table === 'supermarkets') return scheduleReload('supermarkets', 'products');
   if (table === 'purchase_history') return scheduleReload('history');
   if (table === 'activity_log') return scheduleReload('activity');
   scheduleReload('members', 'family');   // profiles, families, family_members
 }
 
-async function handleSession(session) {
+async function handleSession(session, event) {
   const user = session?.user;
-  if (!user) { teardown(); showAuth(window.location.search === '?registro' ? 'register' : 'login'); return; }
+  if (!user) { recoveryUid = null; teardown(); showAuth(window.location.search === '?registro' ? 'register' : 'login'); return; }
+  if (event === 'PASSWORD_RECOVERY') {
+    teardown(); recoveryUid = user.id; showRecovery(user.id); return;
+  }
+  if (recoveryUid === user.id) return;
+  recoveryUid = null;
   if (S.uid === user.id) { S.user = user; return; } // refresco de token o reautenticación
   S.uid = user.id; S.user = user;
   try { await loadUserContext(); }
@@ -194,8 +217,8 @@ async function loadUserContext() {
   unsubRealtime = api.subscribeFamily(S.familyId, onRealtime);
   await refresh();
   if (S.loaded && !$('#ov').classList.contains('on')) {
-    if (preference('release-' + S.uid) !== release.version) showRelease(true);
-    else if (!preference('guide-' + S.uid)) guide();
+    if (preference('release-' + S.uid) !== release.id) showRelease(true);
+    else if (preference('guide-' + S.uid) !== GUIDE_VERSION) guide();
   }
 
 }
@@ -205,46 +228,94 @@ function teardown() {
     uid: null, user: null, profile: null, familyId: null, role: null, family: null,
     members: [], products: [], locations: [], supermarkets: [], history: [], activity: [], loaded: false, buyQ: {}, loc: 'all'
   });
-  S.dirty.clear(); $('#main').innerHTML = '';
+  clearTimeout(refreshTimer); S.dirty.clear(); $('#main').innerHTML = '';
+  $('#me').textContent = ''; $('#me').style.background = ''; $('#fab').hidden = true;
+  ['#s1','#s2','#s3'].forEach(id => $(id).textContent = '0'); $('#pb').style.width = '0';
 }
 
 // ---------- pantallas de acceso ----------
-function showAuth(mode = 'login', msg = '') {
+function passwordField(id, title, auto, min = 0) {
+  return `<label for="${id}">${title}</label><div class="password-field">
+    <input id="${id}" type="password" autocomplete="${auto}" ${min ? `minlength="${min}"` : ''} required>
+    <button class="mini reveal" type="button" data-reveal="${id}" aria-label="Mostrar ${title.toLowerCase()}" aria-pressed="false">Mostrar</button></div>`;
+}
+function wirePasswords() {
+  $('#sheet').querySelectorAll('[data-reveal]').forEach(button => button.onclick = () => {
+    const input = document.getElementById(button.dataset.reveal), visible = input.type === 'password';
+    input.type = visible ? 'text' : 'password'; button.textContent = visible ? 'Ocultar' : 'Mostrar';
+    button.setAttribute('aria-pressed', String(visible));
+    button.setAttribute('aria-label', `${visible ? 'Ocultar' : 'Mostrar'} ${input.labels[0].textContent.toLowerCase()}`);
+  });
+}
+function showAuth(mode = 'login', msg = '', email = '') {
   const reg = mode === 'register';
-  open(`<form id="access"><div class="hero">${mark()}</div>
+  open(`<form id="access" novalidate><div class="hero">${mark()}</div>
     <h2>${reg ? 'Crear cuenta en Cestika' : 'Entrar en Cestika'}</h2>
     <p class="sub">${reg ? 'Te enviaremos un enlace para confirmar tu correo.' : 'Tu hogar, en orden.'}</p>
-    ${msg ? `<div class="note">${esc(msg)}</div>` : ''}
-    ${reg ? '<label>Tu nombre</label><input id="an" maxlength="40" placeholder="Ej. Mamá" style="margin-bottom:10px">' : ''}
-    <label>Email</label><input id="ae" type="email" autocomplete="email" style="margin-bottom:10px">
-    <label>Contraseña${reg ? ' (mínimo 12 caracteres)' : ''}</label><input id="ap" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}" style="margin-bottom:8px">
-    <p class="sub">Al continuar aceptas las <a href="legal.html" target="_blank" rel="noopener">condiciones de uso</a>. Consulta la <a href="legal.html#privacidad" target="_blank" rel="noopener">política de privacidad</a>.</p><button class="btn" id="ago">${reg ? 'Crear cuenta' : 'Entrar'}</button>
+    <div class="note account-message" id="auth-message" role="alert">${esc(msg)}</div>
+    ${reg ? '<label for="an">Tu nombre</label><input id="an" maxlength="40" autocomplete="name" placeholder="Ej. Ana" required>' : ''}
+    <label for="ae">Correo electrónico</label><input id="ae" type="email" autocomplete="email" value="${esc(email)}" required>
+    ${passwordField('ap', reg ? 'Contraseña (mínimo 12 caracteres)' : 'Contraseña', reg ? 'new-password' : 'current-password', reg ? 12 : 0)}
+    ${reg ? passwordField('ap-repeat', 'Repite la contraseña', 'new-password', 12) : '<button type="button" class="gd-link forgot-link" id="forgot">¿Has olvidado tu contraseña?</button>'}
+    ${reg ? '<label class="chk-row terms-check"><input id="terms" type="checkbox" required><span>Acepto las <a href="legal.html" target="_blank" rel="noopener">condiciones de uso</a> y he leído la <a href="legal.html#privacidad" target="_blank" rel="noopener">política de privacidad</a>.</span></label>' : '<p class="sub"><a href="legal.html" target="_blank" rel="noopener">Condiciones y privacidad</a></p>'}
+    <button class="btn" id="ago">${reg ? 'Crear cuenta' : 'Entrar'}</button>
     <button class="btn sec" id="aswitch" type="button">${reg ? 'Ya tengo cuenta' : 'No tengo cuenta'}</button></form>`, { lock: true });
-  $('#aswitch').onclick = () => showAuth(reg ? 'login' : 'register');
-  const setAuthBusy = busy => {
-    for (const id of ['#ago', '#aswitch']) {
-      const button = $(id);
-      if (button) button.disabled = busy;
-    }
-  };
-  $('#access').onsubmit = async event => {
+  wirePasswords();
+  const form = $('#access'), error = $('#auth-message');
+  $('#aswitch').onclick = () => showAuth(reg ? 'login' : 'register', '', $('#ae').value);
+  if ($('#forgot')) $('#forgot').onclick = () => forgotSheet($('#ae').value);
+  form.onsubmit = async event => {
     event.preventDefault();
     if ($('#ago').disabled) return;
     const email = $('#ae').value.trim(), pass = $('#ap').value;
-    if (!email || !pass) return showAuth(mode, 'Escribe tu email y contraseña.');
-    if (reg && pass.length < 12) return showAuth(mode, 'La contraseña debe tener al menos 12 caracteres.');
-    setAuthBusy(true);
+    const invalid = (message, field) => { error.textContent = message; $(field)?.focus(); };
+    if (!email || !$('#ae').validity.valid || !pass) return invalid('Escribe un correo válido y tu contraseña.', !email || !$('#ae').validity.valid ? '#ae' : '#ap');
+    if (reg && pass.length < 12) return invalid('La contraseña debe tener al menos 12 caracteres.', '#ap');
+    if (reg && pass !== $('#ap-repeat').value) return invalid('Las contraseñas no coinciden.', '#ap-repeat');
+    if (reg && !$('#an').value.trim()) return invalid('Escribe tu nombre.', '#an');
+    if (reg && !$('#terms').checked) return invalid('Debes aceptar las condiciones de uso.', '#terms');
+    const controls = [...form.querySelectorAll('button,input')]; controls.forEach(x => x.disabled = true);
+    error.textContent = '';
     try {
       if (reg) {
-        const name = $('#an').value.trim();
-        if (!name) return showAuth(mode, 'Escribe tu nombre.');
-        const { needsConfirmation } = await api.auth.signUp(email, pass, name);
-        if (needsConfirmation) return showAuth('login', 'Te hemos enviado un email para confirmar la cuenta. Confírmala y después entra.');
-      } else {
-        await api.auth.signIn(email, pass);
-      }
-      // Al cambiar la sesión, handleSession cierra esta ventana y continúa.
-    } catch (e) { showAuth(mode, e.message); }
+        const { needsConfirmation } = await api.auth.signUp(email, pass, $('#an').value.trim());
+        if (needsConfirmation) return showAuth('login', 'Te hemos enviado un email para confirmar la cuenta. Confírmala y después entra.', email);
+      } else await api.auth.signIn(email, pass);
+    } catch (e) { error.textContent = e.message; }
+    finally { controls.forEach(x => x.disabled = false); }
+  };
+}
+function forgotSheet(email = '') {
+  open(`<form id="access"><div class="hero">${mark('symbol')}</div><h2>Recuperar contraseña</h2>
+    <p class="sub">Te enviaremos un enlace para elegir una contraseña nueva.</p>
+    <label for="ae">Correo de tu cuenta</label><input id="ae" type="email" value="${esc(email)}" autocomplete="email" required>
+    <p class="account-message" id="auth-message" role="alert"></p>
+    <button class="btn" id="ago">Enviar enlace</button><button class="btn sec" id="aswitch" type="button">Volver a iniciar sesión</button></form>`, {lock:true});
+  $('#aswitch').onclick = () => showAuth('login', '', $('#ae').value);
+  $('#access').onsubmit = async e => {
+    e.preventDefault(); const email = $('#ae').value.trim(), send = $('#ago'), back = $('#aswitch'), error = $('#auth-message');
+    if (send.disabled || !email || !$('#ae').validity.valid) return;
+    send.disabled = back.disabled = true; error.textContent = '';
+    try { await api.auth.requestRecovery(email); showAuth('login', 'Si existe una cuenta con ese correo, recibirás un enlace. Revisa también el correo no deseado.', email); }
+    catch (err) { error.textContent = err.message; }
+    finally { send.disabled = back.disabled = false; }
+  };
+}
+function showRecovery(uid) {
+  open(`<form id="access" novalidate><div class="hero">${mark('symbol')}</div><h2>Elige una nueva contraseña</h2>
+    <p class="sub">Usa al menos 12 caracteres y repite la nueva contraseña.</p>
+    ${passwordField('ap', 'Nueva contraseña', 'new-password', 12)}${passwordField('ap-repeat', 'Repite la contraseña', 'new-password', 12)}
+    <p class="account-message" id="auth-message" role="alert"></p><button class="btn" id="ago">Guardar nueva contraseña</button><button class="btn sec" id="aswitch" type="button">Cancelar e iniciar sesión</button></form>`, {lock:true});
+  wirePasswords();
+  $('#aswitch').onclick = async () => { try { await api.auth.signOut(); } catch(e) { $('#auth-message').textContent = e.message; } };
+  $('#access').onsubmit = async e => {
+    e.preventDefault(); const password = $('#ap').value, repeat = $('#ap-repeat').value, send = $('#ago'), back = $('#aswitch'), error = $('#auth-message');
+    if (send.disabled) return;
+    if (password.length < 12 || password !== repeat) { error.textContent = 'Las contraseñas deben coincidir y tener al menos 12 caracteres.'; return; }
+    send.disabled = back.disabled = true;
+    try { await api.auth.finishRecovery(uid, password); await api.auth.signOut(); toast('Contraseña actualizada. Ya puedes entrar.'); }
+    catch (err) { error.textContent = err.message; }
+    finally { send.disabled = back.disabled = false; }
   };
 }
 
@@ -262,6 +333,7 @@ function showOnboarding(msg = '') {
     <input id="fj" maxlength="32" placeholder="Código de invitación" style="text-transform:uppercase;margin-bottom:8px">
     <button class="btn sec" id="fjn">Unirme</button>
     ${canChangePassword() ? '<button class="btn sec" id="change-password">Cambiar contraseña</button>' : ''}
+    <button class="btn sec" id="delete-account">Eliminar mi cuenta</button>
     <button class="btn del" id="lo" style="margin-top:14px">Cerrar sesión</button>`, { lock: true });
   $('#fc').onclick = async () => {
     const n = $('#fn').value.trim();
@@ -277,6 +349,7 @@ function showOnboarding(msg = '') {
   };
   if ($('#change-password')) $('#change-password').onclick = () => passwordSheet(() => showOnboarding());
   $('#lo').onclick = () => api.auth.signOut();
+  $('#delete-account').onclick = () => deleteAccountSheet(() => showOnboarding());
 }
 
 // ---------- render ----------
@@ -295,7 +368,7 @@ function summary() {
 function render() {
   if (!S.loaded) return;
   summary();
-  $('#fab').hidden = S.tab === 'fam';
+  $('#fab').hidden = false;
   $('#main').innerHTML = S.tab === 'list' ? listHTML() : S.tab === 'pantry' ? pantryHTML() : familyHTML();
   hydrate($('#main'));
 }
@@ -312,7 +385,7 @@ function whereText(p, skip) {
 function listHTML() {
   const items = listItems();
   if (!items.length) return `<div class="empty"><span class="big">🎉</span><b>¡Todo comprado!</b><br>La despensa está completa. Pulsa + para añadir algo.</div>`;
-  const groups = {};
+  const groups = Object.create(null);
   items.forEach(p => (groups[p.supermarket || 'Sin súper'] ??= []).push(p));
   return Object.keys(groups).sort().map(s =>
     `<div class="store"><i style="background:hsl(${hue(s)} 60% 50%)"></i>${esc(s)}<em>${groups[s].length} producto${groups[s].length > 1 ? 's' : ''}</em></div>` +
@@ -398,10 +471,10 @@ function familyHTML() {
   <div class="store">Miembros</div>
   ${members.map(m => `<div class="chip"><div class="av" style="background:${m.color}">${esc(m.emoji)}</div>
     <div><b>${esc(m.name)}</b>${m.role === 'owner' ? ' <span class="pill">creador</span>' : ''}<br><span style="color:var(--mut);font-size:13px">${count(m.id)} compras registradas</span></div></div>`).join('')}
-  <div class="store">Supermercados</div>
+  <div class="store">Supermercados <button class="mini" id="new-store">Añadir</button></div>
   ${S.supermarkets.length ? S.supermarkets.map(s => {
     const n = S.products.filter(p => p.supermarket_id === s.id).length;
-    return `<div class="chip"><b style="flex:1">${esc(s.name)}</b><span style="color:var(--mut);font-size:13px">${n} productos</span></div>`;
+    return `<div class="chip"><b style="flex:1">${esc(s.name)}</b><span style="color:var(--mut);font-size:13px">${n} productos</span><button class="mini" data-store="${esc(s.id)}" aria-label="Editar ${esc(s.name)}">Editar</button></div>`;
   }).join('') : '<div class="empty">Aún no hay supermercados</div>'}
   <div class="store">Historial de compras</div>
   ${S.history.length ? S.history.map(h => `<div class="chip"><span style="font-size:20px">${esc(h.emoji)}</span>
@@ -427,12 +500,12 @@ function applyFullState(st) {
 function productSheet(id, presetLoc) {
   const dflt = S.locations.find(l => l.id === (presetLoc && presetLoc !== 'all' ? presetLoc : null)) || S.locations[0];
   const p = id ? prod(id)
-    : { name: '', emoji: '🛒', supermarket: STORES[0], unit: 'ud', stock: 0, min_qty: 1, list_quantity: null, locations: [], default_location_id: dflt?.id };
+    : { name: '', emoji: '🛒', supermarket: S.supermarkets[0]?.name || '', unit: 'ud', stock: 0, min_qty: 1, list_quantity: null, locations: [], default_location_id: dflt?.id };
   if (!p) return;
   if (!S.locations.length) return toast('Aún no se han cargado las ubicaciones');
   let emo = p.emoji, touched = !!id, photo = null;            // photo: null | {blob,url} | 'remove'
   const hadPhoto = !!p.image_path;
-  const supers = [...new Set([...STORES, ...S.supermarkets.map(s => s.name)])];
+  const supers = [...new Set(S.supermarkets.map(s => s.name))];
   const stockBlock = id
     ? `<label>Existencias por ubicación</label><div class="locq">${S.locations.map(l => `
         <div class="lq"><span>${esc(l.name)}</span>
@@ -455,7 +528,7 @@ function productSheet(id, presetLoc) {
       </div>
       <button class="mini" id="pdel" ${hadPhoto ? '' : 'hidden'}>Quitar foto</button>
     </div>
-    <div class="row"><div><label>Supermercado</label><input id="ps" value="${esc(p.supermarket || STORES[0])}" list="sl">
+    <div class="row"><div><label>Supermercado</label><input id="ps" value="${esc(p.supermarket || '')}" list="sl">
       <datalist id="sl">${supers.map(s => `<option value="${esc(s)}">`).join('')}</datalist></div>
       <div><label>Unidad</label><select id="pu">${['ud', 'kg', 'L', 'pack', 'botella', 'lata'].map(u => `<option ${u === p.unit ? 'selected' : ''}>${u}</option>`).join('')}</select></div></div>
     <div class="row"><div><label>Mínimo familiar deseado</label><input id="pm" type="number" min="0" value="${p.min_qty}" inputmode="numeric"></div>
@@ -537,7 +610,7 @@ function productSheet(id, presetLoc) {
     const name = $('#pn').value.trim();
     if (!name) return $('#pn').focus();
     const data = {
-      name, emoji: emo, unit: $('#pu').value, supermarket: $('#ps').value.trim() || 'Sin súper',
+      name, emoji: emo, unit: $('#pu').value, supermarket: $('#ps').value.trim(),
       min: Math.max(0, parseInt($('#pm').value) || 0), location: $('#pdl').value
     };
     const wantList = $('#pmn').checked;
@@ -661,6 +734,32 @@ function locationEditSheet(id) {
     };
   }
 }
+function supermarketSheet(id) {
+  const store = S.supermarkets.find(s => s.id === id);
+  if (id && !store) return;
+  const count = store ? S.products.filter(p => p.supermarket_id === id).length : 0;
+  open(`<form id="store-form"><h2>${store ? 'Editar supermercado' : 'Añadir supermercado'}</h2>
+    <label for="store-name">Nombre</label><input id="store-name" value="${esc(store?.name || '')}" maxlength="40" required>
+    <p id="store-message" class="account-message" role="alert"></p><button class="btn" id="store-save">Guardar</button>
+    ${store ? `<p class="sub">${count} productos asociados. Si eliminas el supermercado, se conservarán sus productos y su historial de compras.</p><button type="button" class="btn del" id="store-delete">Eliminar supermercado</button>` : ''}
+    <button type="button" class="btn sec" id="store-back">Cancelar</button></form>`, {lock:true});
+  const form = $('#store-form'), message = $('#store-message');
+  const execute = async (fn, success) => {
+    const buttons = [...form.querySelectorAll('button')];
+    if (buttons.some(b => b.disabled)) return;
+    buttons.forEach(b => b.disabled = true); message.textContent = '';
+    try { await fn(); scheduleReload('products', 'supermarkets'); close(true); toast(success); }
+    catch (e) { message.textContent = e.message; }
+    finally { buttons.forEach(b => b.disabled = false); }
+  };
+  $('#store-back').onclick = () => close(true);
+  form.onsubmit = e => { e.preventDefault(); const name = $('#store-name').value.trim();
+    if (!name) { message.textContent = 'Escribe un nombre.'; return; }
+    return execute(() => store ? api.updateSupermarket(id, name) : api.createSupermarket(S.familyId, name), 'Supermercado guardado'); };
+  if (store) $('#store-delete').onclick = () => {
+    if (confirm(`¿Eliminar ${store.name}? Los productos quedarán sin supermercado.`)) return execute(() => api.deleteSupermarket(id), 'Supermercado eliminado');
+  };
+}
 function canChangePassword() {
   const identities = S.user?.identities || [];
   const providers = S.user?.app_metadata?.providers || [];
@@ -673,16 +772,14 @@ function passwordSheet(back = profileSheet) {
   open(`<h2>Cambiar contraseña</h2>
     <p class="sub">Confirma tu contraseña actual y elige una nueva de al menos 12 caracteres.</p>
     <form class="account-password" id="password-form">
-      <label for="pw-current">Contraseña actual</label>
-      <input id="pw-current" name="current-password" type="password" autocomplete="current-password" required>
-      <label for="pw-new">Nueva contraseña</label>
-      <input id="pw-new" name="new-password" type="password" autocomplete="new-password" minlength="12" required>
-      <label for="pw-repeat">Repite la nueva contraseña</label>
-      <input id="pw-repeat" type="password" autocomplete="new-password" minlength="12" required>
+      ${passwordField('pw-current', 'Contraseña actual', 'current-password', 0)}
+      ${passwordField('pw-new', 'Nueva contraseña', 'new-password', 12)}
+      ${passwordField('pw-repeat', 'Repite la nueva contraseña', 'new-password', 12)}
       <p class="account-message" id="pw-message" role="alert"></p>
       <button class="btn" type="submit" id="pw-save">Cambiar contraseña</button>
       <button class="btn sec" type="button" id="pw-cancel">Volver</button>
     </form>`, { lock: true });
+  wirePasswords();
   const form = $('#password-form'), current = $('#pw-current'), next = $('#pw-new'), repeat = $('#pw-repeat'),
     message = $('#pw-message'), save = $('#pw-save'), cancel = $('#pw-cancel');
   cancel.onclick = () => { form.reset(); back(); };
@@ -714,8 +811,10 @@ function profileSheet() {
     <button class="btn" id="ok">Guardar</button>
     <button class="btn sec" id="cx">Cancelar</button>
     ${canChangePassword() ? '<button class="btn sec" id="change-password">Cambiar contraseña</button>' : ''}
-    <button class="btn del" id="lo">Cerrar sesión</button>`);
+    <button class="btn del" id="lo">Cerrar sesión</button>
+    <button class="btn sec" id="delete-account">Eliminar mi cuenta</button>`);
   $('#settings').onclick = settings;
+  $('#delete-account').onclick = () => deleteAccountSheet(profileSheet);
   $('#ae').onclick = e => { const b = e.target.closest('button'); if (!b) return; emo = b.dataset.e; document.querySelectorAll('#ae button').forEach(x => x.classList.toggle('on', x === b)); };
   $('#ac').onclick = e => { const b = e.target.closest('button'); if (!b) return; col = b.dataset.c; document.querySelectorAll('#ac button').forEach(x => x.classList.toggle('on', x === b)); };
   $('#cx').onclick = () => close();
@@ -729,6 +828,30 @@ function profileSheet() {
   };
 }
 
+function deleteAccountSheet(back) {
+  const uid = S.uid;
+  open(`<form id="delete-form"><h2>Eliminar mi cuenta</h2>
+    <p>Esta acción es irreversible. Se eliminarán tu cuenta y tu perfil. Si hay más miembros, se conservarán sus productos y compras; si eres el único miembro, también se eliminará tu familia. Las referencias a tu cuenta en el historial compartido se desvincularán.</p>
+    ${canChangePassword() ? passwordField('delete-password', 'Confirma tu contraseña', 'current-password') : '<p>Por seguridad, la eliminación de cuentas sin contraseña se gestiona por correo.</p>'}
+    <label class="chk-row terms-check"><input id="delete-confirm" type="checkbox" required><span>Entiendo las consecuencias y quiero eliminar mi cuenta.</span></label>
+    <p class="account-message" id="delete-message" role="alert"></p>
+    ${canChangePassword() ? '<button class="btn del" id="delete-submit">Eliminar definitivamente</button>' : ''}
+    <p class="legal-link">Si necesitas ayuda, <a href="mailto:hello@salvabarragan.com?subject=Solicitud%20de%20eliminaci%C3%B3n%20de%20cuenta%20Cestika">contacta con Cestika</a>.</p><button type="button" class="btn sec" id="delete-back">Cancelar</button></form>`, {lock:true});
+  wirePasswords();
+  $('#delete-back').onclick = back;
+  const form = $('#delete-form');
+  form.onsubmit = async e => {
+    e.preventDefault(); const send = $('#delete-submit'), cancel = $('#delete-back'), error = $('#delete-message');
+    if (!send || send.disabled || !$('#delete-confirm').checked || !$('#delete-password').value) return;
+    send.disabled = cancel.disabled = true;
+    try {
+      await api.auth.deleteAccount(uid, $('#delete-password').value);
+      for (const key of ['release-', 'guide-']) { try { window.localStorage.removeItem('cestika:' + key + uid); } catch {} }
+      teardown(); showAuth('login', 'Tu cuenta ha sido eliminada.');
+    } catch (e) { error.textContent = e.message; }
+    finally { send.disabled = cancel.disabled = false; }
+  };
+}
 function preference(key, value) {
   try {
     if (value === undefined) return window.localStorage.getItem('cestika:' + key);
@@ -737,16 +860,14 @@ function preference(key, value) {
 }
 
 function showRelease(automatic = false) {
-  const first = automatic && !preference('guide-' + S.uid);
+  const first = automatic && preference('guide-' + S.uid) !== GUIDE_VERSION;
   open(`<div class="release-head">${mark('symbol')}<span>${release.version}</span></div>
     <h2>Novedades de Cestika</h2>
     <ul class="release-notes">${release.changes.map(([title, detail]) =>
       `<li><b>${esc(title)}</b><p>${esc(detail)}</p></li>`).join('')}</ul>
     <button class="btn" id="release-ok">${first ? 'Ver tutorial' : 'Entendido'}</button>
-    ${first ? '<button class="btn sec" id="release-skip">Ir a la app</button>' : ''}`);
-  if (automatic) preference('release-' + S.uid, release.version);
-  $('#release-ok').onclick = () => first ? guide() : automatic ? close() : settings();
-  if (first) $('#release-skip').onclick = () => { preference('guide-' + S.uid, 'seen'); close(); };
+    `, {lock:true});
+  $('#release-ok').onclick = () => { if (automatic) preference('release-' + S.uid, release.id); return first ? guide() : automatic ? close(true) : settings(); };
 }
 
 function settings() {
@@ -773,38 +894,33 @@ function settings() {
   $('#done').onclick = () => close();
 }
 
-// Pequeñas vistas de ejemplo construidas con los mismos componentes de la app
-// (no son ilustraciones genéricas): reflejan exactamente lo que el usuario verá.
-const GUIDE_STEPS = [
-  { title: 'Añade tu primer producto', body: 'Pulsa +, escribe «Leche» e indica cuántas unidades tienes y dónde las guardas.',
-    demo: `<div class="gd-item"><span class="gd-emo">🥛</span><div class="gd-info"><b>Leche entera</b><span>1 unidad · Nevera</span></div></div>` },
-  { title: 'Elige cuándo reponer', body: 'Si quieres tener 3 y te queda 1, se añaden 2 a la lista. Pon el mínimo en 0 para reponer a mano.',
-    demo: `<div class="gd-item"><span class="gd-emo">🥛</span><div class="gd-info"><b>Leche entera</b><span>1 de 3 unidades</span><div class="gd-bar"><i style="width:33%"></i></div></div><span class="pill">En lista</span></div>` },
-  { title: 'Marca tu compra', body: 'En Lista, ajusta la cantidad con − y +. Pulsa ✓ para sumar esas unidades a la despensa.',
-    demo: `<div class="gd-item"><span class="gd-emo">🥛</span><div class="gd-info"><b>Leche entera</b><span>Queda 1</span></div><div class="gd-step"><span>−</span><span class="gd-q">2</span><span>+</span></div><span class="gd-chk">✓</span></div>` },
-  { title: 'Comparte con tu familia', body: 'En Familia, copia tu código y envíalo solo a quienes quieras invitar. Podrán ver y editar la lista.',
-    demo: `<div class="gd-item"><span class="gd-emo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0M19 8v6m-3-3h6"/></svg></span><div class="gd-info"><b>Código de ejemplo</b><span style="letter-spacing:2px">FAM72K9X</span></div></div>` }
-];
-function guide(step = 0) {
-  const last = step === GUIDE_STEPS.length - 1, s = GUIDE_STEPS[step];
-  open(`<div class="gd-head">
-      ${mark('symbol')}
-      <span>Paso ${step + 1} de ${GUIDE_STEPS.length}</span>
-      <div class="gd-dots" aria-hidden="true">
-        ${GUIDE_STEPS.map((_, i) => `<span class="${i <= step ? 'on' : ''}"></span>`).join('')}
-      </div>
-    </div>
-    <div class="gd-copy"><h2>${s.title}</h2><p>${s.body}</p></div>
-    <div class="gd-demo" aria-hidden="true">${s.demo}</div>
-    <button class="btn" id="next">${last ? 'Empezar' : 'Siguiente'}</button>
-    <div class="gd-nav">
-      <button class="gd-link" id="prev" ${step ? '' : 'style="visibility:hidden" tabindex="-1"'}>Atrás</button>
-      <button class="gd-link" id="skip" ${last ? 'style="visibility:hidden" tabindex="-1"' : ''}>Omitir tutorial</button>
-    </div>`);
-  const finish = () => { preference('guide-' + S.uid, 'seen'); close(); };
-  $('#next').onclick = last ? finish : () => guide(step + 1);
-  $('#prev').onclick = step ? () => guide(step - 1) : null;
-  $('#skip').onclick = last ? null : finish;
+// Práctica local: no crea datos reales ni contacta con Supabase.
+function guide() {
+  const demo = { name:'', stock:1, min:3, quantity:2 };
+  
+  const titles = ['Añade un producto', 'Configura la reposición automática', 'Haz la compra', 'Comprueba la despensa'];
+  function step(i) {
+    const controls = [
+      `<p>Pulsa + para abrir el formulario de un producto de práctica.</p><button class="btn" id="demo-add">+ Añadir producto</button><form id="demo-form" hidden><label for="demo-name">Nombre del producto</label><input id="demo-name" placeholder="Ej. Leche" maxlength="80" required><label for="demo-stock">Cantidad que tienes</label><input id="demo-stock" type="number" min="1" max="98" value="1" required><label for="demo-location">Ubicación</label><select id="demo-location"><option>Despensa</option><option>Nevera</option></select><button class="btn" id="demo-save">Añadir</button></form>`,
+      `<p>Tienes ${demo.stock} unidades de ${esc(demo.name)}. Pon un mínimo mayor que esa cantidad para que Cestika calcule lo que falta.</p><form id="demo-min-form"><label for="demo-min">Mínimo familiar deseado</label><input type="number" id="demo-min" min="${demo.stock+1}" max="99" value="${demo.stock+2 > 99 ? 99 : demo.stock+2}" required><button class="btn">Guardar mínimo</button></form>`,
+      `<p>La lista ya tiene las unidades que faltan. Practica ajustando la cantidad y marca la compra con ✓ cuando esté completa.</p><div class="gd-demo"><div class="gd-item"><span class="gd-emo">🛒</span><div class="gd-info"><b>${esc(demo.name)}</b><span>Stock: ${demo.stock} · mínimo ${demo.min}</span></div><div class="step"><button id="demo-minus" aria-label="Menos">−</button><span id="demo-qty" aria-live="polite">${demo.quantity}</span><button id="demo-plus" aria-label="Más">+</button></div><button class="chk" id="demo-buy" aria-label="Marcar como comprado">✓</button></div></div><p id="demo-message" class="account-message" role="alert"></p>`,
+      `<p>Has comprado ${demo.quantity} unidades. La despensa ahora tiene ${demo.stock+demo.quantity}. Si vuelves a bajar del mínimo, el producto aparecerá en la lista otra vez.</p><div class="gd-demo"><div class="gd-item"><span class="gd-emo">📦</span><div class="gd-info"><b>${esc(demo.name)}</b><span>En despensa · ${demo.stock+demo.quantity} unidades</span></div><span class="pill">Al día</span></div></div><p>En Familia puedes compartir el código de invitación, editar supermercados y ver el historial.</p><button class="btn" id="demo-finish">Empezar a usar Cestika</button>`
+    ];
+    open(`<div class="gd-head">${mark('symbol')}<span>Paso ${i+1} de 4</span><div class="gd-dots" aria-hidden="true">${titles.map((_,j)=>`<span class="${j<=i?'on':''}"></span>`).join('')}</div></div>
+      <div class="gd-copy"><h2>${titles[i]}</h2><p class="tutorial-note">Modo práctica · sin cambios en tu familia</p></div><div class="tutorial-actions">${controls[i]}</div>`, {lock:true});
+    if(i===0) {
+      $('#demo-add').onclick = () => { $('#demo-form').hidden = false; $('#demo-add').hidden = true; $('#demo-name').focus(); };
+      $('#demo-form').onsubmit = e => { e.preventDefault(); const n=$('#demo-name').value.trim(), qty=Number($('#demo-stock').value); if(!n || !Number.isInteger(qty) || qty < 1 || qty > 98) return; demo.name=n; demo.stock=qty; step(1); };
+    }
+    if(i===1) $('#demo-min-form').onsubmit = e => { e.preventDefault(); const n=Number($('#demo-min').value); if(!Number.isInteger(n) || n<=demo.stock || n>99) return; demo.min=n; demo.quantity=n-demo.stock; step(2); };
+    if(i===2) {
+      const adjust = delta => { demo.quantity=Math.max(1,Math.min(99,demo.quantity+delta)); $('#demo-qty').textContent=demo.quantity; $('#demo-message').textContent=''; };
+      $('#demo-minus').onclick=()=>adjust(-1); $('#demo-plus').onclick=()=>adjust(1);
+      $('#demo-buy').onclick=()=>{ if(demo.stock+demo.quantity<demo.min) { $('#demo-message').textContent='Aún faltan unidades para alcanzar el mínimo. Aumenta la cantidad.'; return; } step(3); };
+    }
+    if(i===3) $('#demo-finish').onclick=()=>{ preference('guide-'+S.uid,GUIDE_VERSION); close(true); };
+  }
+  step(0);
 }
 
 // ---------- eventos ----------
@@ -821,6 +937,8 @@ async function onMainClick(e) {
   }
   const chip = e.target.closest('#chips [data-loc]');
   if (chip) { S.loc = chip.dataset.loc; return render(); }
+  if (e.target.id === 'new-store') return supermarketSheet();
+  const vendor = e.target.closest('[data-store]'); if (vendor) return supermarketSheet(vendor.dataset.store);
   const b = e.target.closest('[data-a]'); if (!b) return;
   const a = b.dataset.a;
   if (a === 'locs') return locationsSheet();
@@ -885,6 +1003,13 @@ document.addEventListener('keydown', e => {
   if (e.target.matches?.('.info[data-a="edit"]') && ['Enter',' '].includes(e.key)) { e.preventDefault(); e.target.click(); }
   if (!$('#ov').classList.contains('on')) return;
   if (e.key === 'Escape') close();
+  if (e.key === 'Tab') {
+    const items = [...$('#sheet').querySelectorAll('button,input,select,textarea,a[href],[tabindex]')].filter(el=>!el.disabled && el.tabIndex>=0 && !el.closest('[hidden]'));
+    if (!items.length) { e.preventDefault(); return; }
+    const first=items[0], last=items[items.length-1];
+    if(e.shiftKey && (document.activeElement===first || document.activeElement===$('#sheet'))) { e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && document.activeElement===last) { e.preventDefault(); first.focus(); }
+  }
 
 });
 const h1 = $('#ttl'); h1.insertAdjacentHTML('afterbegin', '<span class="sr">Cestika</span>');
@@ -896,4 +1021,5 @@ if (!configured) {
   setLoading();
   api.auth.onChange(handleSession);
 }
+
 

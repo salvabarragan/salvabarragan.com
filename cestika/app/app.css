@@ -97,3 +97,34 @@ nav svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap
 #choices [hidden],#choices[hidden],.fab[hidden]{display:none}
 .photo .pv.has-img{font-size:0}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0.01ms!important;transition-duration:0.01ms!important}}
+
+
+/* Alpha 0.1: diagonales y centrado común en móvil y escritorio. */
+html.modal-open{overflow:hidden;overscroll-behavior:none}
+html.modal-open body{position:fixed;left:0;right:0;width:100%;overflow:hidden}
+.ov{overscroll-behavior:contain}
+.sheet{overscroll-behavior:contain;touch-action:pan-y;max-height:calc(100dvh - 16px);scrollbar-gutter:stable}
+.ov:has(#ago){padding:12px;align-items:center}
+.ov:has(#ago) .sheet{max-height:calc(100dvh - 24px)}
+.sheet h2{text-wrap:balance}
+#access>label,#access>input{margin-top:8px}
+.password-field{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:12px}
+.password-field input{margin:0;min-width:0}
+.password-field .mini{min-height:44px;padding-inline:12px;font-weight:600;white-space:nowrap}
+.forgot-link{display:block;color:var(--pri);text-align:center;margin:0 auto 10px;text-decoration:underline;text-underline-offset:3px}
+.terms-check{align-items:flex-start!important;line-height:1.45;margin:12px 0!important}
+.terms-check input{flex:none;width:20px!important;height:20px;margin-top:3px}
+.terms-check a{color:var(--pri);text-underline-offset:3px}
+.account-message.note{color:var(--ink)}
+nav{margin:0;width:min(calc(100% - 24px),430px);left:50%;right:auto;translate:none}
+nav button{width:100%;justify-content:center;text-align:center}
+.store>.mini{margin-left:auto;text-transform:none;letter-spacing:normal}
+#store-form .sub{margin:14px 0 6px}
+.tutorial-note{font-size:13px;font-weight:600;color:var(--pri)!important}
+.gd-copy:has(.tutorial-note){min-height:0;margin-bottom:14px}
+.tutorial-actions p{margin:8px 0 12px;line-height:1.5}
+.tutorial-actions input,.tutorial-actions select{margin-bottom:12px}
+.tutorial-actions .gd-item{flex-wrap:wrap}
+.tutorial-actions [hidden]{display:none!important}
+@media(max-width:360px){.hero .cv.logo{width:min(190px,100%)}.sum b{font-size:20px}.sum span{font-size:11px}.sheet{padding:14px 12px}.password-field .mini{padding-inline:8px}}
+@media(min-width:760px){.fab{bottom:calc(24px + env(safe-area-inset-bottom,0px))}.app{padding-bottom:115px}}
