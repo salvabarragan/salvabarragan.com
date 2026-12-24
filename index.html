@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="es">
 <head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<meta name="referrer" content="no-referrer">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Salva Barragán | Portfolio de programación y proyectos en Python</title>
@@ -214,21 +216,5 @@ h1{font-size:min(17vw,108px)}
 <a class="mail" href="mailto:hello@salvabarragan.com">hello@salvabarragan.com <svg><use href="#diagonal"/></svg></a>
 <a class="outline" href="https://github.com/salvabarragan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 22v-4c-4 1-4-2-6-2m12 6v-4c0-1-.3-1.6-1-2 4-.5 7-2 7-7 0-1.5-.5-2.5-1.6-3.6.4-1.2.3-2.4 0-3.4-1.5 0-3 .8-4 1.5a15 15 0 0 0-7 0C7 2.5 6 2 4.5 2c-.5 1-.5 2.5 0 3.5A5 5 0 0 0 3 9c0 5 3 6.5 7 7-.6.5-1 1-1 2"/></svg> @salvabarragan ↗</a></div></section>
 </main><footer class="wrap"><span>© 2026 Salva Barragán</span><a href="#inicio">Volver arriba ↑</a></footer>
-<script>
-const hero = document.querySelector('#inicio');
-const mark = hero.querySelector('.orb img');
-const motion = matchMedia('(prefers-reduced-motion: no-preference)');
-function moveLogo(x, y) {
-  mark.style.setProperty('--x', x + 'px');
-  mark.style.setProperty('--y', y + 'px');
-}
-hero.addEventListener('pointermove', event => {
-  if (!motion.matches || event.pointerType !== 'mouse') return;
-  const box = hero.getBoundingClientRect();
-  moveLogo(((event.clientX - box.left) / box.width - .5) * 22,
-           ((event.clientY - box.top) / box.height - .5) * 22);
-});
-hero.addEventListener('pointerleave', () => moveLogo(0, 0));
-motion.addEventListener('change', () => moveLogo(0, 0));
-</script>
+<script src="portfolio.js"></script>
 </body></html>
