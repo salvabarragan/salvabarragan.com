@@ -1,5 +1,7 @@
 <!doctype html>
 <html lang="es"><head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<meta name="referrer" content="no-referrer">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cestika | Lista de la compra compartida y despensa familiar</title>
 <meta name="description" content="Comparte la lista de la compra con tu familia y consulta qué queda en la despensa. Organiza con Cestika lo que falta en casa antes de ir al supermercado.">
@@ -74,12 +76,7 @@
     <p>¿Abriste el enlace desde WhatsApp o Instagram? Usa el menú de esa ventana para abrirlo en Safari o Chrome.</p>
   </div>
 </section>
-<script>
-  const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const device = appleMobile ? 'ios' : /Android/.test(navigator.userAgent) ? 'android' : 'desktop';
-  document.getElementById(device).open = true;
-</script>
+<script src="app/js/device.js"></script>
 <section class="end"><h2>¿Qué falta en casa?</h2><a class="button" href="app/">Abrir Cestika →</a></section>
 </main><footer>Cestika · Salva Barragán <a href="https://salvabarragan.com/">Portfolio de Salva Barragán</a> · <a href="app/legal.html">Condiciones y privacidad</a></footer>
 </body></html>

@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://bmwbfwpeonpfeqrtifdr.supabase.co; connect-src 'self' https://bmwbfwpeonpfeqrtifdr.supabase.co wss://bmwbfwpeonpfeqrtifdr.supabase.co">
+<meta name="referrer" content="no-referrer">
 <meta charset="utf-8">
 <title>Cestika · compra familiar</title>
 <meta property="og:title" content="Cestika · Tu hogar, en orden.">
@@ -102,14 +104,7 @@ input:focus,select:focus{border-color:var(--pri)}
 <div class="ov" id="ov"><div class="sheet" id="sheet" role="dialog" aria-modal="true" tabindex="-1" aria-label="Cestika"></div></div>
 <div class="toast" id="toast" role="status"></div>
 <script type="module" src="js/app.js"></script>
-<script>
-// Registro del service worker (PWA). No afecta al resto de la app.
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(err => console.warn('SW no registrado:', err));
-  });
-}
-</script>
+<script src="js/register.js"></script>
 </body>
 </html>
 

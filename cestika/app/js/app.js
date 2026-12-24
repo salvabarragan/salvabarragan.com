@@ -259,7 +259,7 @@ function showOnboarding(msg = '') {
     <button class="btn" id="fc">Crear familia</button>
     <div style="text-align:center;color:var(--mut);margin:14px 0;font-size:13px">— o —</div>
     <label>Unirme con código</label>
-    <input id="fj" maxlength="8" placeholder="Código de 8 caracteres" style="text-transform:uppercase;margin-bottom:8px">
+    <input id="fj" maxlength="32" placeholder="Código de invitación" style="text-transform:uppercase;margin-bottom:8px">
     <button class="btn sec" id="fjn">Unirme</button>
     ${canChangePassword() ? '<button class="btn sec" id="change-password">Cambiar contraseña</button>' : ''}
     <button class="btn del" id="lo" style="margin-top:14px">Cerrar sesión</button>`, { lock: true });
