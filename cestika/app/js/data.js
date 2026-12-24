@@ -14,6 +14,8 @@ const MESSAGES = {
 const ERROR_CODES = {
   over_email_send_rate_limit: 'Se ha alcanzado el límite temporal de correos. Espera antes de volver a intentarlo.',
   email_address_not_authorized: 'El registro por correo no está disponible para esta dirección en este momento.',
+  over_request_rate_limit: 'Demasiados intentos. Espera antes de volver a intentarlo.',
+  otp_expired: 'El enlace ha caducado. Solicita otro correo de recuperación.',
   weak_password: 'La contraseña debe cumplir los requisitos de seguridad (al menos 12 caracteres).'
 };
 
@@ -32,6 +34,27 @@ export const auth = {
   },
   async signIn(email, password) {
     unwrap(await supabase.auth.signInWithPassword({ email, password }));
+  },
+  async requestRecovery(email) {
+    unwrap(await supabase.auth.resetPasswordForEmail(email, { redirectTo: new URL('.', document.baseURI).href }));
+  },
+  async finishRecovery(expectedUserId, password) {
+    if (password.length < 12) throw new AppError('La contraseña debe tener al menos 12 caracteres.');
+    const { user } = unwrap(await supabase.auth.getUser());
+    if (user?.id !== expectedUserId) throw new AppError('El enlace ya no es válido. Solicita otro.');
+    unwrap(await supabase.auth.updateUser({ password }));
+  },
+  async deleteAccount(expectedUserId, password) {
+    const { user } = unwrap(await supabase.auth.getUser());
+    if (user?.id !== expectedUserId || !user.email || !password) throw new AppError('Confirma tu cuenta antes de eliminarla.');
+    const fresh = unwrap(await supabase.auth.signInWithPassword({ email: user.email, password }));
+    if (fresh.user?.id !== expectedUserId || !fresh.session) throw new AppError('Tu sesión ha cambiado.');
+    const { user: active } = unwrap(await supabase.auth.getUser());
+    if (active?.id !== expectedUserId) throw new AppError('Tu sesión ha cambiado.');
+    const result = unwrap(await supabase.rpc('delete_my_account'));
+    if (result !== 'deleted') throw new AppError('Tu cuenta tiene archivos o datos asociados que necesitan revisión. No hemos borrado nada. Solicita ayuda por correo para completar la eliminación sin afectar a otras personas.');
+    // La cuenta ya no existe: aunque la revocación remota falle, intentar limpiar la sesión local.
+    try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* el token no recupera acceso a la familia eliminada */ }
   },
   async changePassword(expectedUserId, currentPassword, newPassword) {
     if (!currentPassword || newPassword.length < 12 || currentPassword === newPassword) {
@@ -57,7 +80,7 @@ export const auth = {
   },
   // Se difiere con setTimeout para no llamar a Supabase dentro del propio callback.
   onChange(cb) {
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => setTimeout(() => cb(session), 0));
+    const { data } = supabase.auth.onAuthStateChange((event, session) => setTimeout(() => cb(session, event), 0));
     return () => data.subscription.unsubscribe();
   }
 };
@@ -101,6 +124,9 @@ const productArgs = p => ({
 
 export const createFamily = name => rpc('create_family', { p_name: name });
 export const joinFamily = code => rpc('join_family', { p_code: code });
+export const createSupermarket = (familyId, name) => rpc('create_supermarket', { p_family: familyId, p_name: name });
+export const updateSupermarket = (id, name) => rpc('update_supermarket', { p_store: id, p_name: name });
+export const deleteSupermarket = id => rpc('delete_supermarket', { p_store: id });
 export const regenerateInvite = familyId => rpc('regenerate_invite', { p_family: familyId });
 export const createProduct = (familyId, p) =>
   rpc('create_product', { p_family: familyId, ...productArgs(p), p_stock: p.stock, p_location: p.location });
@@ -169,3 +195,4 @@ export function subscribeFamily(familyId, onEvent) {
   });
   return () => supabase.removeChannel(channel);
 }
+
