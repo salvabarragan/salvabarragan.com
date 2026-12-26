@@ -17,6 +17,8 @@ const release = {
 };
 const AVS = ['🦊','🐼','🦁','🐸','🐵','🦄','🐙','🐯','🐨','🐧'];
 const COLS = ['#f7c59f','#b8e0d2','#cdb4db','#ffd6a5','#a0c4ff','#fdffb6','#ffc6ff','#caffbf'];
+const profileColor = value => typeof value === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value) ? value : '#eeeeee';
+let sessionEpoch = 0;
 const STORES = ['Mercadona', 'Carrefour', 'Dia', 'Lidl', 'Alcampo'];
 const GUESS = [['leche','🥛'],['huevo','🥚'],['pan','🍞'],['arroz','🍚'],['pasta','🍝'],['macarr','🍝'],['espagu','🍝'],['tomate','🍅'],['pollo','🍗'],['carne','🥩'],['pescado','🐟'],['atún','🐟'],['manzana','🍎'],['plátano','🍌'],['naranja','🍊'],['limon','🍋'],['limón','🍋'],['queso','🧀'],['yogur','🥣'],['aceite','🫒'],['agua','💧'],['café','☕'],['cerveza','🍺'],['vino','🍷'],['patata','🥔'],['cebolla','🧅'],['zanahoria','🥕'],['lechuga','🥬'],['papel','🧻'],['jabón','🧼'],['detergente','🧴'],['champú','🧴'],['galleta','🍪'],['chocolate','🍫'],['azúcar','🧂'],['sal','🧂'],['jamón','🥓'],['helado','🍨'],['zumo','🧃'],['fruta','🍇'],['verdura','🥦'],['cereal','🥣']];
 const VERBS = {
@@ -114,12 +116,15 @@ async function run(fn, msg, kinds = ['products']) {
 // Recarga completa: solo al entrar y para recuperarse de errores.
 async function refresh() {
   if (!S.familyId) return;
+  const epoch = sessionEpoch;
   try {
     const d = await api.loadFamily(S.familyId);
+    if (epoch !== sessionEpoch) return;
     Object.assign(S, { family: d.family, members: d.members, products: d.products, locations: d.locations,
       supermarkets: d.supermarkets, history: d.history, activity: d.activity, loaded: true });
     S.dirty.clear(); firstLoad = false; setNote(''); render();
   } catch (e) {
+    if (epoch !== sessionEpoch) return;
     if (firstLoad) $('#main').innerHTML = '';
     showError(e);
   }
@@ -128,19 +133,21 @@ async function refresh() {
 function scheduleReload(...kinds) { kinds.forEach(k => S.dirty.add(k)); clearTimeout(refreshTimer); refreshTimer = setTimeout(flush, 200); }
 async function flush() {
   if (!S.familyId) return;
+  const epoch = sessionEpoch;
   const lazy = new Set(['history', 'activity']);
   const kinds = [...S.dirty].filter(k => S.tab === 'fam' || !lazy.has(k));
   kinds.forEach(k => S.dirty.delete(k));
   if (!kinds.length) return;
   try {
     const out = await Promise.all(kinds.map(k => api.load(k, S.familyId)));
+    if (epoch !== sessionEpoch) return;
     kinds.forEach((k, i) => {
       if (k === 'products') {   // lo que está en vuelo en pantalla no se pisa
         S.products = out[i].map(n => (sync.busyProduct(n.id) && prod(n.id)) || n);
       } else S[k] = out[i];
     });
     render();
-  } catch (e) { kinds.forEach(k => S.dirty.add(k)); console.warn('Recarga parcial fallida:', e.message); }
+  } catch (e) { if (epoch !== sessionEpoch) return; kinds.forEach(k => S.dirty.add(k)); console.warn('Recarga parcial fallida:', e.message); }
 }
 let subscribed = false;
 function onRealtime(table, payload) {
@@ -179,20 +186,27 @@ async function handleSession(session) {
   const user = session?.user;
   if (!user) { teardown(); showAuth(window.location.search === '?registro' ? 'register' : 'login'); return; }
   if (S.uid === user.id) { S.user = user; return; } // refresco de token o reautenticación
+  if (S.uid) teardown();
+  const epoch = sessionEpoch;
   S.uid = user.id; S.user = user;
   try { await loadUserContext(); }
-  catch (e) { S.uid = null; showError(e); }
+  catch (e) { if (epoch === sessionEpoch) { teardown(); showError(e); } }
 }
 async function loadUserContext() {
   close(true);
-  S.profile = await api.getProfile(S.user.id);
-  const m = await api.getMembership(S.user.id);
+  const epoch = sessionEpoch, uid = S.uid;
+  const profile = await api.getProfile(uid);
+  if (epoch !== sessionEpoch) return;
+  const m = await api.getMembership(uid);
+  if (epoch !== sessionEpoch) return;
+  S.profile = profile;
   if (!m) return showOnboarding();
   S.familyId = m.family_id; S.role = m.role;
   paintHeader();
   unsubRealtime?.(); subscribed = false;
-  unsubRealtime = api.subscribeFamily(S.familyId, onRealtime);
+  unsubRealtime = api.subscribeFamily(S.familyId, (...args) => { if (epoch === sessionEpoch) onRealtime(...args); });
   await refresh();
+  if (epoch !== sessionEpoch) return;
   if (S.loaded && !$('#ov').classList.contains('on')) {
     if (preference('release-' + S.uid) !== release.version) showRelease(true);
     else if (!preference('guide-' + S.uid)) guide();
@@ -200,12 +214,22 @@ async function loadUserContext() {
 
 }
 function teardown() {
+  sessionEpoch++;
+  clearTimeout(refreshTimer);
+  firstLoad = true;
+  $('#sheet').replaceChildren();
+  $('#me').textContent = '';
+  $('#me').removeAttribute('aria-label');
+  $('#me').style.backgroundColor = '';
+  $('#toast').textContent = '';
+  setNote('');
   unsubRealtime?.(); unsubRealtime = null; sync.k.clear(); clearCache();
   Object.assign(S, {
     uid: null, user: null, profile: null, familyId: null, role: null, family: null,
     members: [], products: [], locations: [], supermarkets: [], history: [], activity: [], loaded: false, buyQ: {}, loc: 'all'
   });
   S.dirty.clear(); $('#main').innerHTML = '';
+  summary();
 }
 
 // ---------- pantallas de acceso ----------
@@ -282,7 +306,7 @@ function showOnboarding(msg = '') {
 // ---------- render ----------
 function paintHeader() {
   const b = $('#me'), pr = S.profile;
-  if (pr) { b.textContent = pr.avatar_emoji; b.style.background = pr.color; b.setAttribute('aria-label', 'Perfil y ajustes de ' + pr.display_name); }
+  if (pr) { b.textContent = pr.avatar_emoji; b.style.backgroundColor = profileColor(pr.color); b.setAttribute('aria-label', 'Perfil y ajustes de ' + pr.display_name); }
 }
 function summary() {
   const all = S.products, toBuy = listItems().length;
@@ -389,7 +413,7 @@ function familyHTML() {
   const count = uid => S.history.filter(h => h.bought_by === uid).length;
   const members = S.members.map(m => ({
     id: m.user_id, role: m.role, name: m.profiles?.display_name || 'Miembro',
-    emoji: m.profiles?.avatar_emoji || '🙂', color: m.profiles?.color || '#eeeeee'
+    emoji: m.profiles?.avatar_emoji || '🙂', color: profileColor(m.profiles?.color)
   }));
   return `
   <div class="note"><b>${esc(f.name || 'Mi familia')}</b><br>Código de invitación: <b style="letter-spacing:2px">${esc(f.invite_code || '—')}</b>
@@ -706,7 +730,7 @@ function passwordSheet(back = profileSheet) {
 }
 function profileSheet() {
   const pr = S.profile || { display_name: '', avatar_emoji: AVS[0], color: COLS[0] };
-  let emo = pr.avatar_emoji, col = pr.color;
+  let emo = pr.avatar_emoji, col = profileColor(pr.color);
   open(`<div class="profile-head"><h2>Mi perfil</h2><button class="mini" id="settings">Ajustes y ayuda</button></div>
     <label>Tu nombre</label><input id="mn" value="${esc(pr.display_name)}" maxlength="40" style="margin-bottom:12px">
     <label>Avatar</label><div class="emos" id="ae">${AVS.map(e => `<button data-e="${e}" class="${e === emo ? 'on' : ''}">${e}</button>`).join('')}</div>

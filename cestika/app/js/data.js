@@ -50,7 +50,7 @@ export const auth = {
     }
     const { user: activeUser } = unwrap(await supabase.auth.getUser());
     if (activeUser?.id !== expectedUserId) throw new AppError('Tu sesión ha cambiado.');
-    unwrap(await supabase.auth.updateUser({ password: newPassword }));
+    unwrap(await supabase.auth.updateUser({ password: newPassword, current_password: currentPassword }));
   },
   async signOut() {
     unwrap(await supabase.auth.signOut());

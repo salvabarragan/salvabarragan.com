@@ -65,12 +65,14 @@ export class StockSync {
       const d = s.pending; s.pending = 0; s.sending = true;
       try {
         const st = await this.send(s.pid, s.lid, d);
+        if (this.k.get(key(s.pid, s.lid)) !== s) return;
         const loc = st.locations?.find(l => l.location_id === s.lid);
         const server = loc ? loc.quantity : 0;
         s.base = server; s.lastTs = Math.max(s.lastTs, ts(loc?.updated_at));
         // Si hubo más pulsaciones mientras esperábamos, se muestra el valor del servidor + lo pendiente.
         this.onState(st, s.lid, Math.max(0, server + s.pending));
       } catch (e) {
+        if (this.k.get(key(s.pid, s.lid)) !== s) return;
         const back = s.base ?? 0;
         s.pending = 0; s.sending = false; s.base = null;
         this.onChange(s.pid, s.lid, back);
